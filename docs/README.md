@@ -37,6 +37,8 @@ Gliederung und keine toten Verweise haben.
 | 0009 | Deployment model · Betriebsmodell | accepted | [en](en/adr/0009-deployment-model.md) | [de](de/adr/0009-deployment-model.md) |
 | 0010 | Instance namespace from configuration · Ziel-Namespace aus der Konfiguration | accepted | [en](en/adr/0010-instance-namespace.md) | [de](de/adr/0010-instance-namespace.md) |
 | 0011 | Broker owns the protocol, operator the lifecycle · Broker besitzt das Protokoll, Operator den Lebenszyklus | accepted | [en](en/adr/0011-broker-operator-boundary.md) | [de](de/adr/0011-broker-operator-boundary.md) |
+| 0012 | Three major versions to choose from, the minor belongs to the operator · Drei Major-Versionen zur Wahl, die Nebenversion gehört dem Betreiber | accepted | [en](en/adr/0012-postgres-version-window.md) | [de](de/adr/0012-postgres-version-window.md) |
+| 0013 | The broker is per cluster, not per service · Der Broker ist je Cluster, nicht je Dienst | accepted | [en](en/adr/0013-broker-per-cluster.md) | [de](de/adr/0013-broker-per-cluster.md) |
 
 ## Machine-readable sources · Maschinenlesbare Quellen
 
