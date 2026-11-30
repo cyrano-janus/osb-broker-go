@@ -49,6 +49,28 @@ definition promises is `422` rather than a silent change. What is still missing
 — backup, point-in-time recovery, upgrades of existing instances — is stated
 plainly in [target-platforms.md](docs/en/target-platforms.md).
 
+## Status
+
+**As of 2026-11-29.** Tagged is **v0.7.1** (2026-10-31, a security release:
+toolchain go1.26.10, `govulncheck` reports nothing). On `main` beyond that:
+`cnpg-postgresql` with PostgreSQL 17, 18 and 19
+([ADR 0012](docs/en/adr/0012-postgres-version-window.md), rolled out and
+measured on the development platform) and the decision that there is one
+broker per cluster, not per service
+([ADR 0013](docs/en/adr/0013-broker-per-cluster.md)). What is verified and
+what is not: [target-platforms.md](docs/en/target-platforms.md); the known
+mines: [known-issues.md](docs/en/known-issues.md).
+
+**Next**, in this order:
+
+| Item | What it depends on |
+|---|---|
+| `planUpdateable` on `cnpg-postgresql` | Only the promise in the definition is missing; `small → large` is proven against real CAPI. Decidable today |
+| Asynchronous update | On a major switch CF reports `update succeeded` after 6 s while the database is down for another 45 s. The broker answers synchronously; `202` plus `last_operation` is the protocol's way |
+| Maintenance window in the catalogue | Large instances with replicas take hours to re-clone; the catalogue says "about a minute" |
+| `cnpg-pgvector` without a version window | There is no pgvector image for PostgreSQL 19 (ghcr.io, 2026-11-22) |
+| Operation on a target system | Target namespace, trust anchor, network path — needs a real TAS, not verifiable here |
+
 ## What this is built for
 
 | Role | System |

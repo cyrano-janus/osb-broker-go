@@ -50,6 +50,28 @@ Planwechsel, den keine Definition zusagt, ist `422` statt einer stillen
 bestehender Instanzen — steht ungeschönt in
 [target-platforms.md](docs/de/target-platforms.md).
 
+## Stand
+
+**Stand 2026-11-29.** Getaggt ist **v0.7.1** (2026-10-31, ein Sicherheitsstand:
+Toolchain go1.26.10, `govulncheck` ohne Fund). Auf `main` darüber hinaus:
+`cnpg-postgresql` mit PostgreSQL 17, 18 und 19
+([ADR 0012](docs/de/adr/0012-postgres-version-window.md), auf der
+Entwicklungsplattform ausgerollt und gemessen) und die Festlegung, dass ein
+Broker je Cluster steht, nicht je Dienst
+([ADR 0013](docs/de/adr/0013-broker-per-cluster.md)). Was verifiziert ist und
+was nicht, steht in [target-platforms.md](docs/de/target-platforms.md), die
+bekannten Minen in [known-issues.md](docs/de/known-issues.md).
+
+**Als Nächstes**, in dieser Reihenfolge:
+
+| Punkt | Woran es hängt |
+|---|---|
+| `planUpdateable` an `cnpg-postgresql` | Nur die Zusage in der Definition fehlt; `small → large` ist gegen echtes CAPI belegt. Heute entscheidbar |
+| Asynchrones Update | Beim Major-Wechsel meldet CF `update succeeded` nach 6 s, die Datenbank steht noch 45 s. Der Broker antwortet synchron; `202` plus `last_operation` ist der Weg des Protokolls |
+| Wartungsfenster im Katalog | Bei großen Instanzen mit Replikas dauert das Neuklonen Stunden, der Katalog sagt „rund eine Minute" |
+| `cnpg-pgvector` ohne Versionsfenster | Es gibt kein pgvector-Image für PostgreSQL 19 (ghcr.io, 2026-11-22) |
+| Betrieb auf einem Zielsystem | Ziel-Namespace, Vertrauensanker, Netzweg — braucht ein echtes TAS, hier nicht prüfbar |
+
 ## Wofür das gebaut wird
 
 | Rolle | System |
