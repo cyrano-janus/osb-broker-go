@@ -6,11 +6,22 @@ kind: ClusterRole
 metadata:
   name: osb-broker-operator-crds
 rules:
+# Dieselben Gruppen und Ressourcen wie rbac.operatorCRDs im Helm-Chart;
+# TestK8s_OperatorRBACDecktDieselbenRessourcenWieDasChart (internal/chart) haelt beide gleich.
 - apiGroups: ["postgresql.cnpg.io"]
-  resources: ["clusters"]
+  resources: ["clusters", "databases"]
+  verbs: ["create", "get", "list", "update", "delete"]
+- apiGroups: ["rabbitmq.com"]
+  resources: ["rabbitmqclusters"]
+  verbs: ["create", "get", "list", "update", "delete"]
+- apiGroups: ["opensearch.org"]
+  resources: ["opensearchclusters"]
   verbs: ["create", "get", "list", "update", "delete"]
 - apiGroups: [""]
   resources: ["secrets"]
+  verbs: ["get"]
+- apiGroups: [""]
+  resources: ["namespaces"]
   verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
