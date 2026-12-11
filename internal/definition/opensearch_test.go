@@ -79,6 +79,31 @@ func TestOpenSearch_KnotenzahlUndSpeicherFolgenDemPlan(t *testing.T) {
 	assert.Equal(t, "15Gi", cr.Spec.NodePools[0].DiskSize, "storageSize muss ankommen")
 }
 
+// storageSize hat eine Untergrenze (Review Codex 2026-12-11): ohne sie ging
+// -1Gi oder 0 durch die Parameterpruefung bis zum Operator. Und der Wert landet
+// als Zeichenkette im CR, auch wenn er wie eine Zahl aussieht.
+func TestOpenSearch_SpeicherHatUntergrenzeUndBleibtZeichenkette(t *testing.T) {
+	sd := loadShippedDefinition(t, "opensearch-cluster")
+	for _, name := range []string{"dev", "prod"} {
+		plan := openSearchPlan(t, sd, name)
+		for _, bad := range []interface{}{"-1Gi", "0", "1024", 0} {
+			assert.Error(t, ValidatePlanParams(&plan, map[string]interface{}{"storageSize": bad}),
+				"%s: storageSize %v muss abgelehnt werden", name, bad)
+		}
+		assert.NoError(t, ValidatePlanParams(&plan, map[string]interface{}{"storageSize": "1Gi"}),
+			"%s: die Untergrenze selbst ist erlaubt", name)
+	}
+
+	out, err := RenderProvision(sd, "inst-os-1", openSearchPlan(t, sd, "dev").Params,
+		map[string]interface{}{"storageSize": "1024"})
+	require.NoError(t, err)
+	var raw map[string]interface{}
+	require.NoError(t, yaml.Unmarshal([]byte(out), &raw), out)
+	pools := raw["spec"].(map[string]interface{})["nodePools"].([]interface{})
+	assert.IsType(t, "", pools[0].(map[string]interface{})["diskSize"],
+		"diskSize muss als Zeichenkette gerendert werden")
+}
+
 // Ohne whenDeleted=Delete bleibt das PVC nach dem Deprovision stehen - im
 // Probelauf belegt. Beim Plan prod loescht der Broker das CR nicht
 // (retainOnDeprovision), dort greift die Policy nicht.

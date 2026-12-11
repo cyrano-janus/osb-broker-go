@@ -35,7 +35,7 @@ spec:
           storageSize: 5Gi
         allowedParameters: [storageSize]
         parameterLimits:
-          storageSize: {max: 20Gi}
+          storageSize: {min: 1Gi, max: 20Gi}
       - id: 30200032-100e-469a-a45f-6c2986a475bf
         name: prod
         metadata:
@@ -49,7 +49,7 @@ spec:
           replicas: 3
           storageSize: 20Gi
         parameterLimits:
-          storageSize: {max: 100Gi}
+          storageSize: {min: 1Gi, max: 100Gi}
         # Wie bei RabbitMQ prod: die Instanz wird aufgegeben, der Cluster
         # bleibt stehen und ist ueber osb.io/retained-instance auffindbar.
         retainOnDeprovision: true
@@ -92,7 +92,9 @@ spec:
         nodePools:
           - component: nodes
             replicas: {{ .plan.replicas }}
-            diskSize: {{ .plan.storageSize }}
+            # In Anfuehrungszeichen: sonst wuerde ein Wert wie 1024 als YAML-Zahl
+            # im CR landen. Die Untergrenze in parameterLimits haelt -1Gi oder 0 fern.
+            diskSize: "{{ .plan.storageSize }}"
             roles:
               - cluster_manager
               - data
