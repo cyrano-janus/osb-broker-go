@@ -57,6 +57,13 @@ after `timeoutSeconds` instead of an endless poll.
 **The `Dockerfile` declares `EXPOSE 8080`** while the chart with TLS listens on
 8443. Harmless, but misleading.
 
+**A record without a plan id loses the deletion protection.** The instance
+CRD schema allows an empty `planID`. The broker always writes service and plan
+on provision; an empty value only comes from a damaged or hand-made record.
+Then the plan is unknown, and deprovision deletes as documented — even for a
+plan with `retainOnDeprovision`. A fix would make `planID` required in the
+schema.
+
 ## Dead code
 
 None of it does harm, all of it costs reading time:

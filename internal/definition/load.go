@@ -42,5 +42,32 @@ func LoadFromDir(dir string) ([]*ServiceDefinition, error) {
 		}
 		out = append(out, sd)
 	}
+	if err := checkUniqueIDs(out); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// checkUniqueIDs verlangt Service- und Plan-IDs, die ueber alle Definitionen
+// eindeutig sind - so wie die OSB-Spezifikation sie fuer den Katalog fordert.
+// Doppelte Service-IDs ueberschrieben sich in der Engine stillschweigend; eine
+// doppelte Plan-ID machte den Plan eines Datensatzes mehrdeutig, und am Plan
+// haengt der Loeschschutz.
+func checkUniqueIDs(defs []*ServiceDefinition) error {
+	services := map[string]string{}
+	plans := map[string]string{}
+	for _, d := range defs {
+		o := d.Spec.Offering
+		if prev, ok := services[o.ID]; ok {
+			return fmt.Errorf("service id %q used by %q and %q", o.ID, prev, o.Name)
+		}
+		services[o.ID] = o.Name
+		for _, p := range o.Plans {
+			if prev, ok := plans[p.ID]; ok {
+				return fmt.Errorf("plan id %q used by %q and %q", p.ID, prev, o.Name)
+			}
+			plans[p.ID] = o.Name
+		}
+	}
+	return nil
 }

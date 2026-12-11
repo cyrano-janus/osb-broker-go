@@ -58,6 +58,13 @@ Condition-Namen, die der Operator tatsächlich führt, und der Vorgang endet nac
 **`Dockerfile` gibt `EXPOSE 8080` an**, während das Chart mit TLS auf 8443
 lauscht. Folgenlos, aber irreführend.
 
+**Ein Datensatz ohne Plan-ID verliert den Löschschutz.** Das Schema der
+Instanz-CRD erlaubt `planID` leer. Der Broker schreibt beim Provision immer
+Service und Plan; ein leerer Wert entsteht nur durch einen beschädigten oder
+von Hand angelegten Datensatz. Dann ist der Plan unbekannt, und das
+Deprovision löscht wie dokumentiert — auch bei einem Plan mit
+`retainOnDeprovision`. Abhilfe wäre, `planID` im Schema zur Pflicht zu machen.
+
 ## Toter Code
 
 Nichts davon schadet, alles davon kostet Lesezeit:

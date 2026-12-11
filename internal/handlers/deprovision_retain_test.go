@@ -118,3 +118,67 @@ func TestDeprovision_FremdeServiceIDUmgehtDenLoeschschutzNicht(t *testing.T) {
 	_, err = oc.GetCR(ctx, "test.example.com/v1", "Database", "default", "osb-inst-sid")
 	assert.NoError(t, err, "retainOnDeprovision gilt auch ohne service_id")
 }
+
+// Variante A (Nutzerentscheid 2026-12-11): ein Datensatz ohne ServiceID
+// bestimmt seinen Service ueber die Plan-ID, nicht ueber die Anfrage. Und eine
+// Instanz, deren Plan aus der Definition entfernt wurde, laesst sich weiter
+// aufraeumen.
+func TestDeprovision_DatensatzOhneServiceIDUndEntfernterPlan(t *testing.T) {
+	retainYAML := strings.Replace(testDefYAML,
+		"        params:\n          size: large\n",
+		"        params:\n          size: large\n        retainOnDeprovision: true\n", 1)
+	otherYAML := strings.NewReplacer(
+		"id: def-svc-0001", "id: def-svc-0002",
+		"name: test-db\n", "name: other-db\n",
+		"id: def-plan-free", "id: other-plan-free",
+		"id: def-plan-paid", "id: other-plan-paid",
+	).Replace(testDefYAML)
+
+	router, oc := routerForYAMLWithRegistry(t, retainYAML, nil, otherYAML)
+	ctx := context.Background()
+
+	provision := func(id, plan string) {
+		w := provisionJSON(router, "/v2/service_instances/"+id, map[string]interface{}{
+			"service_id": "def-svc-0001",
+			"plan_id":    plan,
+			"context":    map[string]interface{}{"platform": "cloudfoundry"},
+		})
+		require.Equal(t, http.StatusAccepted, w.Code, "body: %s", w.Body.String())
+	}
+	rewrite := func(id string, f func(*broker.Instance)) {
+		inst, err := testStore.GetInstance(ctx, id)
+		require.NoError(t, err)
+		f(inst)
+		require.NoError(t, testStore.PutInstance(ctx, inst))
+	}
+	del := func(id, query string) int {
+		w := httptest.NewRecorder()
+		req, _ := http.NewRequest("DELETE", "/v2/service_instances/"+id+query, nil)
+		req.Header.Set("X-Broker-API-Version", "2.17")
+		router.ServeHTTP(w, req)
+		return w.Code
+	}
+	crExists := func(id string) bool {
+		_, err := oc.GetCR(ctx, "test.example.com/v1", "Database", "default", "osb-"+id)
+		return err == nil
+	}
+
+	t.Run("ohne ServiceID entscheidet die Plan-ID", func(t *testing.T) {
+		provision("inst-old", "def-plan-paid")
+		rewrite("inst-old", func(i *broker.Instance) { i.ServiceID = "" })
+
+		assert.Equal(t, http.StatusBadRequest, del("inst-old", "?service_id=def-svc-0002&plan_id=other-plan-paid"))
+		require.True(t, crExists("inst-old"), "die fremde service_id darf nichts loeschen")
+
+		assert.Equal(t, http.StatusOK, del("inst-old", ""))
+		assert.True(t, crExists("inst-old"), "ueber die Plan-ID greift der Loeschschutz")
+	})
+
+	t.Run("entfernter Plan wird weiter aufgeraeumt", func(t *testing.T) {
+		provision("inst-gone", "def-plan-free")
+		rewrite("inst-gone", func(i *broker.Instance) { i.PlanID = "plan-gibt-es-nicht-mehr" })
+
+		assert.Equal(t, http.StatusOK, del("inst-gone", "?service_id=def-svc-0001&plan_id=plan-gibt-es-nicht-mehr"))
+		assert.False(t, crExists("inst-gone"), "ohne bekannten Plan wird geloescht, wie dokumentiert")
+	})
+}

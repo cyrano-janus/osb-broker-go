@@ -212,6 +212,27 @@ func (e *Engine) DefinitionByServiceID(serviceID string) (*ServiceDefinition, er
 	return d, nil
 }
 
+// DefinitionByPlanID findet die Definition, zu der eine Plan-ID gehoert.
+// Plan-IDs sind ueber alle geladenen Definitionen eindeutig (LoadFromDir
+// prueft das); gehoert eine ID trotzdem zu mehreren, ist das ein Fehler und
+// keine Wahl.
+func (e *Engine) DefinitionByPlanID(planID string) (*ServiceDefinition, error) {
+	var found *ServiceDefinition
+	for _, d := range e.definitions {
+		if _, err := d.PlanByID(planID); err != nil {
+			continue
+		}
+		if found != nil {
+			return nil, fmt.Errorf("%w: plan %q belongs to more than one service", ErrPlanUnknown, planID)
+		}
+		found = d
+	}
+	if found == nil {
+		return nil, fmt.Errorf("%w: plan %q", ErrPlanUnknown, planID)
+	}
+	return found, nil
+}
+
 // ProvisionInstance resolves the definition via serviceID and applies the CR.
 func (e *Engine) ProvisionInstance(ctx context.Context, serviceID, instanceID, namespace, planID string, parameters map[string]interface{}) error {
 	sd, err := e.DefinitionByServiceID(serviceID)

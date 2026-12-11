@@ -144,15 +144,24 @@ func (h *Handlers) DeprovisionServiceInstance(c *gin.Context) {
 	// 2026-12-11). Fehlt die Angabe, ist das kein Grund, den Dienst stehen zu
 	// lassen; widerspricht sie dem Datensatz, ist die Anfrage falsch.
 	serviceID := c.Query("service_id")
-	if inst.ServiceID != "" {
-		if serviceID != "" && serviceID != inst.ServiceID {
+	stored := inst.ServiceID
+	// Aeltere Datensaetze koennen ohne ServiceID sein (das Schema erlaubt es).
+	// Dann bestimmt die Plan-ID den Service - sie ist ueber alle Definitionen
+	// eindeutig -, nicht die Anfrage (Nachpruefung Codex 2026-12-11).
+	if stored == "" && inst.PlanID != "" && h.engine != nil && h.engine.Engine != nil {
+		if d, err := h.engine.Engine.DefinitionByPlanID(inst.PlanID); err == nil {
+			stored = d.Spec.Offering.ID
+		}
+	}
+	if stored != "" {
+		if serviceID != "" && serviceID != stored {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"error":       "BadRequest",
 				"description": "service_id does not match the instance",
 			})
 			return
 		}
-		serviceID = inst.ServiceID
+		serviceID = stored
 	}
 
 	sd, err := h.definitionFor(serviceID)
