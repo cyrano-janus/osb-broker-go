@@ -26,7 +26,7 @@ must be present together:
    "being created" to "done".
 
 **Where the "just YAML" promise breaks.** If one of the three is missing, the
-best definition does not help. Four definitions are shipped, three of them
+best definition does not help. Four definitions are shipped, all of them
 proven end to end:
 
 | Definition | State |

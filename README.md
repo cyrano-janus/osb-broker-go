@@ -11,7 +11,7 @@ Broker API. A new service is a YAML file, not a new broker: no code per
 service, no external database.
 
 **Four services are offered** — PostgreSQL, PostgreSQL with pgvector, RabbitMQ
-and SeaweedFS — three of them proven end to end against a running operator. The
+and OpenSearch — all of them proven end to end against a running operator. The
 catalogue grows along a named demand, not along what is possible: a service is
 added when a concrete workload asks for it **and** its operator satisfies the
 three-part pattern. Why that is so is in

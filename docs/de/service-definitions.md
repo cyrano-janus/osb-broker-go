@@ -25,7 +25,7 @@ müssen zusammen vorhanden sein:
    auf „fertig" umspringt.
 
 **Wo das Versprechen „nur YAML" bricht.** Fehlt eines der drei, hilft die beste
-Definition nicht. Ausgeliefert werden vier, drei davon durchgängig erprobt:
+Definition nicht. Ausgeliefert werden vier, alle durchgängig erprobt:
 
 | Definition | Zustand |
 |---|---|
