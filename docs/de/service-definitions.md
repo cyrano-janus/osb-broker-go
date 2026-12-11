@@ -177,10 +177,25 @@ ein Betreiber sie findet:
 kubectl get clusters.postgresql.cnpg.io -A -l osb.io/retained-instance
 ```
 
-**Ohne Datensatz wird gelöscht.** Kennt der Broker den Plan einer Instanz nicht
-mehr, hält er nicht zurück: das wäre eine Annahme über einen Plan, den er nicht
-kennt, und jede verlorene Buchführung würde stillschweigend Ressourcen
-anhäufen. Und: schreibe die Absicht in die `description` — das ist der Text,
+**Ohne bekannten Plan wird gelöscht.** Kennt der Broker den Plan einer Instanz
+nicht — etwa weil er aus der Definition entfernt wurde —, hält er nicht zurück:
+das wäre eine Annahme über einen Plan, den er nicht kennt, und jede verlorene
+Buchführung würde stillschweigend Ressourcen anhäufen. Fehlt der Datensatz
+ganz, ist die Antwort über HTTP `410 Gone`, gelöscht wird nichts; das Löschen
+ohne Datensatz gibt es nur beim direkten Aufruf von `DeprovisionInstance`.
+
+Über HTTP liest der Broker den Datensatz beim Deprovision genau einmal und
+reicht ihn an die Engine weiter, damit ein paralleles `DELETE` oder ein
+vorübergehender Speicherfehler den Plan nicht zwischendurch unkenntlich macht.
+Service, Plan und Namespace kommen aus dem Datensatz, nicht aus der Anfrage;
+eine abweichende `service_id` wird mit `400` abgelehnt. Führt ein älterer
+Datensatz keinen Service, bestimmt ihn die Plan-ID. Das trägt, weil der Broker
+beim Laden verlangt, dass Service- und Plan-IDs über alle Definitionen
+eindeutig sind. Gehört auch die Plan-ID zu keiner geladenen Definition, gilt
+die `service_id` der Anfrage; fehlt sie oder ist sie unbekannt, ist die
+Antwort `400`, und gelöscht wird nichts.
+
+Und: schreibe die Absicht in die `description` — das ist der Text,
 den ein Benutzer in `cf marketplace` sieht.
 
 ### Was der Katalog von sich aus sagt

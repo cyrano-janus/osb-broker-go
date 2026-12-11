@@ -175,9 +175,25 @@ them:
 kubectl get clusters.postgresql.cnpg.io -A -l osb.io/retained-instance
 ```
 
-**Without a record it deletes.** If the broker no longer knows an instance's
-plan it does not retain: that would be an assumption about a plan it does not
-know, and every lost bookkeeping entry would silently pile up resources. And:
+**Without a known plan it deletes.** If the broker does not know an instance's
+plan — for example because it was removed from the definition — it does not
+retain: that would be an assumption about a plan it does not know, and every
+lost bookkeeping entry would silently pile up resources. If the record is
+missing altogether, the answer over HTTP is `410 Gone` and nothing is deleted;
+deleting without a record only happens when `DeprovisionInstance` is called
+directly.
+
+Over HTTP the broker reads the record exactly once on deprovision and hands it
+to the engine, so that a concurrent `DELETE` or a transient store error cannot
+make the plan unknown in between. Service, plan and namespace come from the
+record, not from the request; a differing `service_id` is rejected with `400`.
+If an older record carries no service, the plan id determines it. That holds
+because the broker requires service and plan ids to be unique across all
+definitions when it loads them. If the plan id belongs to no loaded definition
+either, the request's `service_id` applies; if it is missing or unknown, the
+answer is `400` and nothing is deleted.
+
+And:
 write the intent into the `description` — that is the text a user sees in
 `cf marketplace`.
 

@@ -111,3 +111,26 @@ func TestRetain_OhneDatensatzWirdGeloescht(t *testing.T) {
 
 	assert.False(t, crExists(t, oc, sd, "default", "osb-inst-norec"))
 }
+
+// Mit dem schon gelesenen Datensatz haelt der Schutz auch dann, wenn die
+// Registry ihn inzwischen nicht mehr fuehrt (Review Codex 2026-12-11). Die
+// Regel oben gilt weiter fuer DeprovisionInstance, das selbst liest.
+func TestRetain_BekannterDatensatzSchuetztOhneRegistry(t *testing.T) {
+	e, oc, reg, sd := engineWithRetainPlan(t)
+	ctx := context.Background()
+
+	require.NoError(t, e.ProvisionInstance(ctx, cnpgServiceID, "inst-known", "default", retainPlanID, nil))
+	rec, err := reg.GetInstance(ctx, "inst-known")
+	require.NoError(t, err)
+	require.NoError(t, reg.DeleteInstance(ctx, "inst-known"))
+
+	require.NoError(t, e.DeprovisionKnownInstance(ctx, sd, "default", rec))
+
+	assert.True(t, crExists(t, oc, sd, "default", "osb-inst-known"),
+		"der Plan steht im uebergebenen Datensatz - der Schutz muss greifen")
+}
+
+func TestRetain_BekannterDatensatzIstPflicht(t *testing.T) {
+	e, _, _, sd := engineWithRetainPlan(t)
+	assert.Error(t, e.DeprovisionKnownInstance(context.Background(), sd, "default", nil))
+}

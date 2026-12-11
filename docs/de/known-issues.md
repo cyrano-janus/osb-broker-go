@@ -58,6 +58,23 @@ Condition-Namen, die der Operator tatsächlich führt, und der Vorgang endet nac
 **`Dockerfile` gibt `EXPOSE 8080` an**, während das Chart mit TLS auf 8443
 lauscht. Folgenlos, aber irreführend.
 
+**Ein Datensatz ohne Plan-ID verliert den Löschschutz.** Das Schema der
+Instanz-CRD erlaubt `planID` leer. Der Broker schreibt beim Provision immer
+Service und Plan; ein leerer Wert entsteht nur durch einen beschädigten oder
+von Hand angelegten Datensatz. Dann ist der Plan unbekannt, und das
+Deprovision löscht wie dokumentiert — auch bei einem Plan mit
+`retainOnDeprovision`. Abhilfe wäre, `planID` im Schema zur Pflicht zu machen.
+
+**Ein Planwechsel parallel zum Deprovision kann den Löschschutz verfehlen.**
+Das Deprovision liest den Datensatz einmal und entscheidet danach. Stellt ein
+gleichzeitiges `PATCH` dieselbe Instanz in diesem Augenblick auf einen Plan
+mit `retainOnDeprovision` um, gilt noch der alte Plan. Das Fenster ist kurz
+(zwischen Lesen und Löschen liegt nur Nachschlagen im Speicher), aber nicht
+null. Ob Cloud Foundry zwei Operationen auf derselben Instanz gleichzeitig
+zulässt, ist hier nicht geprüft. Schließen ließe es sich mit einer
+Versionsprüfung auf dem Datensatz (Review Codex 2026-12-11, bewusst
+zurückgestellt).
+
 ## Toter Code
 
 Nichts davon schadet, alles davon kostet Lesezeit:

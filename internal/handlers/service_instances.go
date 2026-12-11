@@ -128,35 +128,15 @@ func (h *Handlers) ProvisionServiceInstance(c *gin.Context) {
 // DeprovisionServiceInstance handles DELETE /v2/service_instances/:instance_id
 func (h *Handlers) DeprovisionServiceInstance(c *gin.Context) {
 	instanceID := c.Param("instance_id")
-	serviceID := c.Query("service_id")
-
-	// service_id ist bei DELETE laut Spezifikation Pflicht, aber die Instanz
-	// kennt ihren Service selbst. Fehlt die Angabe, ist das kein Grund, den
-	// Dienst stehen zu lassen.
-	if serviceID == "" {
-		if inst, err := h.broker.StoredInstance(c.Request.Context(), instanceID); err == nil && inst != nil {
-			serviceID = inst.ServiceID
-		}
-	}
-
-	// OSB 2.17: das Loeschen einer unbekannten Instanz ist 410 Gone. Genau
-	// daran erkennt die Plattform, dass ein Deprovision durch ist.
-	inst, err := h.broker.StoredInstance(c.Request.Context(), instanceID)
-	if err != nil || inst == nil {
-		c.JSON(http.StatusGone, gin.H{"error": "Gone", "description": "instance not found"})
-		return
-	}
-
-	sd, err := h.definitionFor(serviceID)
-	if err != nil {
-		respondOSBError(c, err)
-		return
-	}
 
 	// Eine Instanz mit bestehenden Bindings darf nicht verschwinden - sonst
 	// zeigt die Binding einer Anwendung auf einen Dienst, den es nicht mehr
 	// gibt. Diese Pruefung konnte fuer Definitions-Services frueher nie
 	// zuschlagen, weil deren Bindings gar nicht gespeichert wurden.
+	//
+	// Sie steht vor dem Lesen des Datensatzes: zwischen Lesen und Loeschen
+	// soll so wenig wie moeglich liegen. Ein Planwechsel, der in dieses
+	// Fenster faellt, wuerde nicht gesehen (Grenze in known-issues).
 	if bindings, err := h.broker.BindingsOfInstance(c.Request.Context(), instanceID); err == nil {
 		for _, b := range bindings {
 			if b.Ready {
@@ -169,8 +149,52 @@ func (h *Handlers) DeprovisionServiceInstance(c *gin.Context) {
 		}
 	}
 
-	namespace := h.instanceNamespace(c.Request.Context(), instanceID)
-	if err := h.engine.Engine.DeprovisionInstance(c.Request.Context(), sd, namespace, instanceID); err != nil {
+	// OSB 2.17: das Loeschen einer unbekannten Instanz ist 410 Gone. Genau
+	// daran erkennt die Plattform, dass ein Deprovision durch ist. Dieser eine
+	// Lesezugriff liefert alles Weitere: Service, Plan und Namespace.
+	inst, err := h.broker.StoredInstance(c.Request.Context(), instanceID)
+	if err != nil || inst == nil {
+		c.JSON(http.StatusGone, gin.H{"error": "Gone", "description": "instance not found"})
+		return
+	}
+
+	// Die Definition kommt aus dem Datensatz, nicht aus der Anfrage. Eine
+	// fremde service_id fuehrte sonst zu einer Definition, die den Plan der
+	// Instanz nicht kennt - und damit am Loeschschutz vorbei (Review Codex
+	// 2026-12-11). Fehlt die Angabe, ist das kein Grund, den Dienst stehen zu
+	// lassen; widerspricht sie dem Datensatz, ist die Anfrage falsch.
+	serviceID := c.Query("service_id")
+	stored := inst.ServiceID
+	// Aeltere Datensaetze koennen ohne ServiceID sein (das Schema erlaubt es).
+	// Dann bestimmt die Plan-ID den Service - sie ist ueber alle Definitionen
+	// eindeutig -, nicht die Anfrage (Nachpruefung Codex 2026-12-11).
+	if stored == "" && inst.PlanID != "" && h.engine != nil && h.engine.Engine != nil {
+		if d, err := h.engine.Engine.DefinitionByPlanID(inst.PlanID); err == nil {
+			stored = d.Spec.Offering.ID
+		}
+	}
+	if stored != "" {
+		if serviceID != "" && serviceID != stored {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":       "BadRequest",
+				"description": "service_id does not match the instance",
+			})
+			return
+		}
+		serviceID = stored
+	}
+
+	sd, err := h.definitionFor(serviceID)
+	if err != nil {
+		respondOSBError(c, err)
+		return
+	}
+
+	// Datensatz und Namespace aus dem einen Lesezugriff oben: ein zweiter
+	// koennte scheitern, und ohne Plan fiele der Loeschschutz weg. Zwischen
+	// dem Lesen und hier liegen nur Nachschlagen im Speicher, kein Netz.
+	namespace := namespaceOf(inst)
+	if err := h.engine.Engine.DeprovisionKnownInstance(c.Request.Context(), sd, namespace, instanceRecordOf(inst)); err != nil {
 		h.observeDeprovision(serviceID, "error")
 		respondOSBError(c, err)
 		return

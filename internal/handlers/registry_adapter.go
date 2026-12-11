@@ -39,6 +39,12 @@ func (r *stateStoreRegistry) GetInstance(ctx context.Context, instanceID string)
 	if err != nil {
 		return nil, definition.ErrNotFound
 	}
+	return instanceRecordOf(inst), nil
+}
+
+// instanceRecordOf bildet einen gelesenen broker.Instance auf den Datensatz
+// der Engine ab.
+func instanceRecordOf(inst *broker.Instance) *definition.InstanceRecord {
 	return &definition.InstanceRecord{
 		ID:                     inst.ID,
 		ServiceID:              inst.ServiceID,
@@ -48,7 +54,7 @@ func (r *stateStoreRegistry) GetInstance(ctx context.Context, instanceID string)
 		AppliedRefs:            toDefinitionRefs(inst.AppliedRefs),
 		Parameters:             inst.Parameters,
 		MaintenanceInfoVersion: inst.MaintenanceInfoVersion,
-	}, nil
+	}
 }
 
 func toBrokerRefs(in []definition.ObjectRef) []broker.AppliedObjectRef {
