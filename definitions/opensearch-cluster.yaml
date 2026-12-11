@@ -1,0 +1,154 @@
+apiVersion: broker.osb.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: opensearch-cluster
+spec:
+  offering:
+    id: a1b2c3d4-os-0000-0000-000000000001
+    name: opensearch-cluster
+    description: "OpenSearch clusters via opensearch-project/opensearch-k8s-operator"
+    bindable: true
+    tags:
+      - opensearch
+      - elasticsearch
+      - search
+      - analytics
+    metadata:
+      displayName: "OpenSearch"
+      longDescription: >-
+        An OpenSearch cluster operated by the OpenSearch Kubernetes Operator.
+        Provides full-text search, analytics, and vector search capabilities.
+      providerDisplayName: "OpenSearch Project"
+      documentationUrl: "https://opensearch.org/docs/latest/"
+      supportUrl: "https://github.com/opensearch-project/opensearch-k8s-operator/issues"
+    plans:
+      - id: plan-opensearch-small-0000-000000000001
+        name: small
+        metadata:
+          displayName: "Small"
+          bullets:
+            - "1 Node, no failover"
+            - "5Gi storage, up to 20Gi"
+            - "Deleting removes all data"
+        description: "Single node, 5Gi storage"
+        params:
+          replicas: 1
+          storageSize: 5Gi
+        allowedParameters: [storageSize]
+        parameterLimits:
+          storageSize: {max: 20Gi}
+      - id: plan-opensearch-medium-0000-000000000002
+        name: medium
+        metadata:
+          displayName: "Medium"
+          bullets:
+            - "2 Nodes with failover"
+            - "20Gi storage, up to 50Gi"
+            - "Deleting keeps data"
+          displayName: "Medium"
+        description: "HA cluster, 2 nodes, 20Gi storage. Deleting keeps data."
+        params:
+          replicas: 2
+          storageSize: 20Gi
+        parameterLimits:
+          storageSize: {max: 50Gi}
+        retainOnDeprovision: true
+        allowedParameters: [storageSize]
+      - id: plan-opensearch-large-0000-000000000003
+        name: large
+        metadata:
+          displayName: "Large"
+          bullets:
+            - "3 Nodes with failover"
+            - "50Gi storage, up to 100Gi"
+            - "Deleting keeps data"
+          displayName: "Large"
+        description: "HA cluster, 3 nodes, 50Gi storage. Deleting keeps data."
+        params:
+          replicas: 3
+          storageSize: 50Gi
+        parameterLimits:
+          storageSize: {max: 100Gi}
+        retainOnDeprovision: true
+        allowedParameters: [storageSize]
+
+  provision:
+    apiVersion: opensearch.org/v1
+    kind: OpenSearchCluster
+    template: |
+      apiVersion: opensearch.org/v1
+      kind: OpenSearchCluster
+      metadata:
+        name: {{ .safeName }}
+        labels:
+          app.kubernetes.io/managed-by: osb-broker-go
+          osb.io/instance-id: {{ .instanceID }}
+      spec:
+        general:
+          serviceName: {{ .safeName }}
+          version: "2.19.2"
+          httpPort: 9200
+          serviceType: ClusterIP
+        security:
+          config:
+            adminUser:
+              username: admin
+            tls:
+              http:
+                generate: true
+              transport:
+                generate: true
+                perNode: true
+        nodePools:
+          - component: "masters"
+            replicas: {{ .plan.replicas }}
+            roles:
+              - "cluster_manager"
+              - "data"
+              - "ingest"
+            resources:
+              requests:
+                memory: 2Gi
+                cpu: "1"
+              limits:
+                memory: 2Gi
+                cpu: "2"
+            persistence:
+              emptyDir: {}
+          - component: "data"
+            replicas: {{ .plan.replicas }}
+            roles:
+              - "data"
+              - "ingest"
+            resources:
+              requests:
+                memory: 2Gi
+                cpu: "1"
+              limits:
+                memory: 2Gi
+                cpu: "2"
+            persistence:
+              emptyDir: {}
+
+  readiness:
+    statusJSONPath: 'status.health'
+    expectedValue: "green"
+    timeoutSeconds: 600
+
+  bind:
+    # The operator creates a secret with credentials: <name>-admin-password
+    # containing username (admin) and password
+    credentialsFromSecret: "{{ .safeName }}-admin-password"
+    type: opensearch
+    provider: opensearch-k8s-operator
+    mapping:
+      - name: username
+        from: username
+      - name: password
+        from: password
+      - name: host
+        value: "{{ .safeName }}-cluster-svc"
+      - name: port
+        value: "9200"
+      - name: uri
+        value: "https://{{ .credentials.username }}:{{ .credentials.password }}@{{ .safeName }}-cluster-svc:9200"
