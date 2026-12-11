@@ -16,6 +16,8 @@
 package chart
 
 import (
+	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -497,7 +499,7 @@ func TestChart_ZertifikatsLaufzeitIstWeglassbar(t *testing.T) {
 // Seine ClusterRole lief dem Chart hinterher: `databases` fehlte, jedes
 // pgvector-Provision endete mit 403 - aufgefallen erst, als L2 nach Wochen
 // wieder bis zum Gate kam. Gleiche Gruppen, gleiche Ressourcen.
-func TestK8s_OperatorRBACEntsprichtDemChart(t *testing.T) {
+func TestK8s_OperatorRBACDecktDieselbenRessourcenWieDasChart(t *testing.T) {
 	type regel struct {
 		APIGroups []string `yaml:"apiGroups"`
 		Resources []string `yaml:"resources"`
@@ -510,9 +512,11 @@ func TestK8s_OperatorRBACEntsprichtDemChart(t *testing.T) {
 	got := map[string]map[string]bool{}
 	for {
 		role.Kind, role.Rules = "", nil
-		if err := dec.Decode(&role); err != nil {
+		err := dec.Decode(&role)
+		if errors.Is(err, io.EOF) {
 			break
 		}
+		require.NoError(t, err, "deploy/k8s/operator-rbac.yaml nicht lesbar")
 		if role.Kind != "ClusterRole" {
 			continue
 		}
