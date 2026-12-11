@@ -24,6 +24,11 @@ Valkey an Frage 3. Redis scheitert zusätzlich an Frage 2 — sein CRD führt ei
 laufenden Operator belegt sind.** Keine dieser Absagen hat eine Ursache im
 Broker-Code. Eine mächtigere Engine hätte an keiner etwas geändert.
 
+*Nachtrag (Dezember 2026): Die Zahlen sind der Stand zur Zeit dieser
+Entscheidung. Seither ist OpenSearch entlang eines benannten Bedarfs
+hinzugekommen, und alle vier Angebote sind Ende zu Ende belegt. Der aktuelle
+Katalog steht im [README](../../../README.de.md).*
+
 Daraus folgt eine Einsicht über die Zusage „ein neuer Service ist eine
 YAML-Datei": sie stimmt und ist trotzdem kein Versprechen, das der Broker
 allein einlösen kann. Die Datei ist schnell geschrieben — ob daraus ein

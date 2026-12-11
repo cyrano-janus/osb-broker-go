@@ -23,6 +23,11 @@ question 2 — its CRD carries a `status` with no properties at all.
 end against a running operator.** None of these rejections has a cause in the
 broker's code. A more capable engine would have changed none of them.
 
+*Addendum (December 2026): these numbers are the state at the time of this
+decision. Since then OpenSearch has been added along a named demand, and all
+four offerings are proven end to end. The current catalogue is in the
+[README](../../../README.md).*
+
 That yields an insight about the promise "a new service is a YAML file": it is
 true and still not something the broker can deliver on its own. The file is
 written quickly — whether it becomes an offerable service is decided by licence
