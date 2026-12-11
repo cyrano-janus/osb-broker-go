@@ -1,6 +1,7 @@
 package definition
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -116,7 +117,10 @@ func TestReadiness_DerPfadPasstZumSchemaDesOperators(t *testing.T) {
 				"das status-Schema hat keine Eigenschaften: der API-Server schneidet dort alles weg, "+
 					"eine Readiness aus dem Status ist unmoeglich")
 
-			for _, path := range readinessPaths(sd.Spec.Readiness.StatusJSONPath) {
+			paths := readinessPaths(sd.Spec.Readiness.StatusJSONPath)
+			assertMultipathTypes(t, paths, sd.Spec.Readiness.ExpectedValue, props)
+
+			for _, path := range paths {
 				root, _, _ := strings.Cut(path, ".")
 				require.Equal(t, "status", root, "der Pfad %q muss unter status beginnen", path)
 
@@ -186,4 +190,44 @@ func TestReadinessPaths_ZerlegtMehrfachpfade(t *testing.T) {
 	assert.Equal(t, []string{"status.a", "status.b"}, readinessPaths("[status.a, .status.b]"))
 	assert.Equal(t, []string{"spec.x", "status.b"}, readinessPaths("[spec.x,status.b]"),
 		"ein Teilpfad ausserhalb von status muss erhalten bleiben, damit die Pruefung ihn ablehnt")
+}
+
+// assertMultipathTypes: Bei einem Mehrfachpfad vergleicht die Engine das rohe
+// JSON-Array (etwa [true,true]) zeichenweise mit expectedValue. Ein Feld, das
+// der Operator als string fuehrt, kaeme als "true" in Anfuehrungszeichen an,
+// und die Instanz wuerde nie bereit. Deshalb muss expectedValue ein Array mit
+// genau einem Wert je Teilpfad sein, und wo ein Wert ein Boolean ist, muss das
+// Schema das Feld als boolean deklarieren.
+func assertMultipathTypes(t *testing.T, paths []string, expected string, props map[string]interface{}) {
+	t.Helper()
+	if len(paths) < 2 {
+		return
+	}
+	var want []interface{}
+	require.NoError(t, json.Unmarshal([]byte(expected), &want),
+		"ein Mehrfachpfad braucht als expectedValue ein JSON-Array, nicht %q", expected)
+	require.Len(t, want, len(paths), "expectedValue nennt nicht genau einen Wert je Teilpfad")
+	require.Equal(t, mustCompact(t, expected), expected,
+		"expectedValue muss kompakt geschrieben sein - die Engine vergleicht das rohe, kompakte Array")
+
+	for i, path := range paths {
+		if _, isBool := want[i].(bool); !isBool {
+			continue
+		}
+		rest := strings.TrimPrefix(path, "status.")
+		require.NotContains(t, rest, ".",
+			"%s: Typpruefung kennt nur direkte status-Felder", path)
+		schema, _ := props[rest].(map[string]interface{})
+		assert.Equal(t, "boolean", schema["type"],
+			"%s wird mit einem Boolean verglichen, das Schema fuehrt aber %v", path, schema["type"])
+	}
+}
+
+func mustCompact(t *testing.T, s string) string {
+	t.Helper()
+	var v interface{}
+	require.NoError(t, json.Unmarshal([]byte(s), &v))
+	b, err := json.Marshal(v)
+	require.NoError(t, err)
+	return string(b)
 }

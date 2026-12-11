@@ -260,7 +260,9 @@ does not give a name to never appears in that list.
 - The platform's `versions.env`, `BROKER_DEFINITIONS` — what gets rolled out.
 - The platform's `values.cfk8s.yaml`, `rbac.operatorCRDs` — the rights.
 - `services/<operator>/service.env` — how the operator is installed.
-
-**Not** in the broker repository's `values-kind.yaml`: that file duplicates the
-definitions as embedded YAML strings and has already drifted. See
-[known-issues.md](../known-issues.md).
+- The broker repository's `values-kind.yaml` — the embedded copy of the
+  definition, byte-identical to `definitions/<name>.yaml`. Required:
+  `internal/chart/sync_test.go` fails when a definition is missing or differs.
+- The broker repository's `values.yaml`, `rbac.operatorCRDs` — the CRD group;
+  the same guard checks that it covers exactly the definitions' groups. See
+  [The chart stays in step with the repository](local-development.md).
