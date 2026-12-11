@@ -118,3 +118,50 @@ func TestDeprovision_FremdeServiceIDUmgehtDenLoeschschutzNicht(t *testing.T) {
 	_, err = oc.GetCR(ctx, "test.example.com/v1", "Database", "default", "osb-inst-sid")
 	assert.NoError(t, err, "retainOnDeprovision gilt auch ohne service_id")
 }
+
+// Nachpruefung Codex (2026-12-11): ein Datensatz ohne ServiceID - das Schema
+// erlaubt ihn - liess die Anfrage die Definition waehlen. Kennt diese den
+// gespeicherten Plan nicht, wird abgelehnt statt geloescht.
+func TestDeprovision_DatensatzOhneServiceIDBrauchtPassendenPlan(t *testing.T) {
+	retainYAML := strings.Replace(testDefYAML,
+		"        params:\n          size: large\n",
+		"        params:\n          size: large\n        retainOnDeprovision: true\n", 1)
+	otherYAML := strings.NewReplacer(
+		"id: def-svc-0001", "id: def-svc-0002",
+		"name: test-db\n", "name: other-db\n",
+		"id: def-plan-free", "id: other-plan-free",
+		"id: def-plan-paid", "id: other-plan-paid",
+	).Replace(testDefYAML)
+
+	router, oc := routerForYAMLWithRegistry(t, retainYAML, nil, otherYAML)
+	ctx := context.Background()
+
+	w := provisionJSON(router, "/v2/service_instances/inst-old", map[string]interface{}{
+		"service_id": "def-svc-0001",
+		"plan_id":    "def-plan-paid",
+		"context":    map[string]interface{}{"platform": "cloudfoundry"},
+	})
+	require.Equal(t, http.StatusAccepted, w.Code, "body: %s", w.Body.String())
+
+	// Einen aelteren Datensatz nachstellen: ohne ServiceID.
+	inst, err := testStore.GetInstance(ctx, "inst-old")
+	require.NoError(t, err)
+	inst.ServiceID = ""
+	require.NoError(t, testStore.PutInstance(ctx, inst))
+
+	del := func(query string) int {
+		w := httptest.NewRecorder()
+		req, _ := http.NewRequest("DELETE", "/v2/service_instances/inst-old"+query, nil)
+		req.Header.Set("X-Broker-API-Version", "2.17")
+		router.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	assert.Equal(t, http.StatusBadRequest, del("?service_id=def-svc-0002&plan_id=other-plan-paid"))
+	_, err = oc.GetCR(ctx, "test.example.com/v1", "Database", "default", "osb-inst-old")
+	require.NoError(t, err, "die fremde Definition darf nichts loeschen")
+
+	assert.Equal(t, http.StatusOK, del("?service_id=def-svc-0001&plan_id=def-plan-paid"))
+	_, err = oc.GetCR(ctx, "test.example.com/v1", "Database", "default", "osb-inst-old")
+	assert.NoError(t, err, "mit passender service_id greift der Loeschschutz")
+}

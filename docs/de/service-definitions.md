@@ -183,7 +183,9 @@ kennt, und jede verlorene Buchführung würde stillschweigend Ressourcen
 anhäufen. Über HTTP liest der Broker den Datensatz beim Deprovision genau einmal:
 fehlt er, ist die Antwort `410 Gone`, gelöscht wird nichts. Service, Plan und
 Namespace kommen aus diesem Datensatz, nicht aus der Anfrage; eine abweichende
-`service_id` wird mit `400` abgelehnt. Den gelesenen Datensatz reicht er an die
+`service_id` wird mit `400` abgelehnt. Führt ein älterer Datensatz keinen
+Service, gilt die `service_id` der Anfrage, aber nur, wenn deren Definition den
+gespeicherten Plan kennt; sonst ebenfalls `400`. Den gelesenen Datensatz reicht er an die
 Engine weiter, damit ein paralleles `DELETE` oder ein vorübergehender
 Speicherfehler den Plan nicht zwischendurch unkenntlich macht.
 Und: schreibe die Absicht in die `description` — das ist der Text,
