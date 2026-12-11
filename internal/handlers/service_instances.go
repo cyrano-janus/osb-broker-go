@@ -129,6 +129,26 @@ func (h *Handlers) ProvisionServiceInstance(c *gin.Context) {
 func (h *Handlers) DeprovisionServiceInstance(c *gin.Context) {
 	instanceID := c.Param("instance_id")
 
+	// Eine Instanz mit bestehenden Bindings darf nicht verschwinden - sonst
+	// zeigt die Binding einer Anwendung auf einen Dienst, den es nicht mehr
+	// gibt. Diese Pruefung konnte fuer Definitions-Services frueher nie
+	// zuschlagen, weil deren Bindings gar nicht gespeichert wurden.
+	//
+	// Sie steht vor dem Lesen des Datensatzes: zwischen Lesen und Loeschen
+	// soll so wenig wie moeglich liegen. Ein Planwechsel, der in dieses
+	// Fenster faellt, wuerde nicht gesehen (Grenze in known-issues).
+	if bindings, err := h.broker.BindingsOfInstance(c.Request.Context(), instanceID); err == nil {
+		for _, b := range bindings {
+			if b.Ready {
+				c.JSON(http.StatusConflict, gin.H{
+					"error":       "Conflict",
+					"description": "instance has existing bindings",
+				})
+				return
+			}
+		}
+	}
+
 	// OSB 2.17: das Loeschen einer unbekannten Instanz ist 410 Gone. Genau
 	// daran erkennt die Plattform, dass ein Deprovision durch ist. Dieser eine
 	// Lesezugriff liefert alles Weitere: Service, Plan und Namespace.
@@ -170,24 +190,9 @@ func (h *Handlers) DeprovisionServiceInstance(c *gin.Context) {
 		return
 	}
 
-	// Eine Instanz mit bestehenden Bindings darf nicht verschwinden - sonst
-	// zeigt die Binding einer Anwendung auf einen Dienst, den es nicht mehr
-	// gibt. Diese Pruefung konnte fuer Definitions-Services frueher nie
-	// zuschlagen, weil deren Bindings gar nicht gespeichert wurden.
-	if bindings, err := h.broker.BindingsOfInstance(c.Request.Context(), instanceID); err == nil {
-		for _, b := range bindings {
-			if b.Ready {
-				c.JSON(http.StatusConflict, gin.H{
-					"error":       "Conflict",
-					"description": "instance has existing bindings",
-				})
-				return
-			}
-		}
-	}
-
 	// Datensatz und Namespace aus dem einen Lesezugriff oben: ein zweiter
-	// koennte scheitern, und ohne Plan fiele der Loeschschutz weg.
+	// koennte scheitern, und ohne Plan fiele der Loeschschutz weg. Zwischen
+	// dem Lesen und hier liegen nur Nachschlagen im Speicher, kein Netz.
 	namespace := namespaceOf(inst)
 	if err := h.engine.Engine.DeprovisionKnownInstance(c.Request.Context(), sd, namespace, instanceRecordOf(inst)); err != nil {
 		h.observeDeprovision(serviceID, "error")

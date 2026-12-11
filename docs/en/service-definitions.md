@@ -189,7 +189,9 @@ make the plan unknown in between. Service, plan and namespace come from the
 record, not from the request; a differing `service_id` is rejected with `400`.
 If an older record carries no service, the plan id determines it. That holds
 because the broker requires service and plan ids to be unique across all
-definitions when it loads them.
+definitions when it loads them. If the plan id belongs to no loaded definition
+either, the request's `service_id` applies; if it is missing or unknown, the
+answer is `400` and nothing is deleted.
 
 And:
 write the intent into the `description` — that is the text a user sees in

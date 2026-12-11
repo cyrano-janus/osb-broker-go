@@ -191,7 +191,9 @@ Service, Plan und Namespace kommen aus dem Datensatz, nicht aus der Anfrage;
 eine abweichende `service_id` wird mit `400` abgelehnt. Führt ein älterer
 Datensatz keinen Service, bestimmt ihn die Plan-ID. Das trägt, weil der Broker
 beim Laden verlangt, dass Service- und Plan-IDs über alle Definitionen
-eindeutig sind.
+eindeutig sind. Gehört auch die Plan-ID zu keiner geladenen Definition, gilt
+die `service_id` der Anfrage; fehlt sie oder ist sie unbekannt, ist die
+Antwort `400`, und gelöscht wird nichts.
 
 Und: schreibe die Absicht in die `description` — das ist der Text,
 den ein Benutzer in `cf marketplace` sieht.

@@ -64,6 +64,15 @@ Then the plan is unknown, and deprovision deletes as documented — even for a
 plan with `retainOnDeprovision`. A fix would make `planID` required in the
 schema.
 
+**A plan change concurrent with deprovision can miss the deletion
+protection.** Deprovision reads the record once and decides on it. If a
+concurrent `PATCH` switches the same instance to a plan with
+`retainOnDeprovision` at that moment, the old plan still applies. The window is
+short (only in-memory lookups lie between reading and deleting), but not zero.
+Whether Cloud Foundry allows two operations on the same instance at once is not
+checked here. A version check on the record would close it (Codex review
+2026-12-11, deliberately deferred).
+
 ## Dead code
 
 None of it does harm, all of it costs reading time:
