@@ -160,18 +160,6 @@ func (h *Handlers) DeprovisionServiceInstance(c *gin.Context) {
 		respondOSBError(c, err)
 		return
 	}
-	// Auch ohne ServiceID im Datensatz (aeltere Datensaetze, das Schema
-	// erlaubt ihn leer) muss die Definition den Plan der Instanz kennen. Sonst
-	// liefe das Loeschen am Loeschschutz vorbei (Nachpruefung Codex).
-	if inst.PlanID != "" {
-		if _, err := sd.PlanByID(inst.PlanID); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":       "BadRequest",
-				"description": "service_id does not match the instance's plan",
-			})
-			return
-		}
-	}
 
 	// Eine Instanz mit bestehenden Bindings darf nicht verschwinden - sonst
 	// zeigt die Binding einer Anwendung auf einen Dienst, den es nicht mehr

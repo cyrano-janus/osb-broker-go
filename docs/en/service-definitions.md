@@ -181,9 +181,7 @@ know, and every lost bookkeeping entry would silently pile up resources. Over
 HTTP the broker reads the record exactly once on deprovision: if it is missing,
 the answer is `410 Gone` and nothing is deleted. Service, plan and namespace
 come from that record, not from the request; a differing `service_id` is
-rejected with `400`. If an older record carries no service, the request's
-`service_id` applies, but only if its definition knows the stored plan;
-otherwise `400` as well. It hands the record it read to the engine, so that a
+rejected with `400`. It hands the record it read to the engine, so that a
 concurrent `DELETE` or a transient store error cannot make the plan unknown in
 between. And:
 write the intent into the `description` — that is the text a user sees in
