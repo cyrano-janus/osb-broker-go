@@ -115,9 +115,15 @@ spec:
   # bevor ein Pod laeuft. status.initialized wird true, wenn der Cluster
   # gebootstrapt und die Sicherheitskonfiguration eingespielt ist.
   # Der Operator 3.0.0 fuehrt keine status.conditions.
+  #
+  # Dazu status.adminsecretcreated: der Bind liest <name>-admin-password,
+  # und dass der Operator das Secret vor initialized anlegt, ist nicht
+  # belegt. Ohne das Feld meldete der Broker "bereit", und ein frueher
+  # Bind faende kein Secret. Der gjson-Mehrfachpfad liefert beide Werte als
+  # Liste; fehlt einer, fehlt er in der Liste, und der Vergleich schlaegt fehl.
   readiness:
-    statusJSONPath: 'status.initialized'
-    expectedValue: "true"
+    statusJSONPath: '[status.initialized,status.adminsecretcreated]'
+    expectedValue: "[true,true]"
     timeoutSeconds: 900
 
   bind:

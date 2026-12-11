@@ -116,23 +116,24 @@ func TestReadiness_DerPfadPasstZumSchemaDesOperators(t *testing.T) {
 				"das status-Schema hat keine Eigenschaften: der API-Server schneidet dort alles weg, "+
 					"eine Readiness aus dem Status ist unmoeglich")
 
-			path := strings.TrimPrefix(sd.Spec.Readiness.StatusJSONPath, ".")
-			root, _, _ := strings.Cut(path, ".")
-			require.Equal(t, "status", root, "der Pfad muss unter status beginnen")
+			for _, path := range readinessPaths(sd.Spec.Readiness.StatusJSONPath) {
+				root, _, _ := strings.Cut(path, ".")
+				require.Equal(t, "status", root, "der Pfad %q muss unter status beginnen", path)
 
-			field, _, _ := strings.Cut(strings.TrimPrefix(path, "status."), ".")
-			_, exists := props[field]
-			require.True(t, exists,
-				"status.%s gibt es im Schema des Operators nicht - vorhanden sind: %s",
-				field, sortedKeys(props))
+				field, _, _ := strings.Cut(strings.TrimPrefix(path, "status."), ".")
+				_, exists := props[field]
+				require.True(t, exists,
+					"status.%s gibt es im Schema des Operators nicht - vorhanden sind: %s",
+					field, sortedKeys(props))
 
-			// Wo der Operator die Condition-Typen enumeriert, muss der gesuchte
-			// dabei sein. Genau daran ist Redpanda aufgefallen.
-			if m := conditionTypeRe.FindStringSubmatch(path); m != nil {
-				if allowed := conditionTypeEnum(props); len(allowed) > 0 {
-					assert.Contains(t, allowed, m[1],
-						"der Operator fuehrt nur die Condition-Typen %v - %q kann nie zutreffen",
-						allowed, m[1])
+				// Wo der Operator die Condition-Typen enumeriert, muss der gesuchte
+				// dabei sein. Genau daran ist Redpanda aufgefallen.
+				if m := conditionTypeRe.FindStringSubmatch(path); m != nil {
+					if allowed := conditionTypeEnum(props); len(allowed) > 0 {
+						assert.Contains(t, allowed, m[1],
+							"der Operator fuehrt nur die Condition-Typen %v - %q kann nie zutreffen",
+							allowed, m[1])
+					}
 				}
 			}
 		})
@@ -160,4 +161,29 @@ func sortedKeys(m map[string]interface{}) []string {
 		out = append(out, k)
 	}
 	return out
+}
+
+// readinessPaths zerlegt einen gjson-Mehrfachpfad ([a,b]) in seine Teilpfade,
+// damit jeder einzeln gegen das Schema geprueft wird. Ein einfacher Pfad kommt
+// unveraendert zurueck. Verschachtelte Mehrfachpfade oder Kommas in Filtern
+// kennt keine mitgelieferte Definition; sie wuerden hier falsch zerlegt und
+// fielen dann an der status-Pruefung auf, nicht still durch.
+func readinessPaths(p string) []string {
+	p = strings.TrimPrefix(strings.TrimSpace(p), ".")
+	if !strings.HasPrefix(p, "[") || !strings.HasSuffix(p, "]") {
+		return []string{p}
+	}
+	parts := strings.Split(strings.TrimSuffix(strings.TrimPrefix(p, "["), "]"), ",")
+	out := make([]string, 0, len(parts))
+	for _, s := range parts {
+		out = append(out, strings.TrimPrefix(strings.TrimSpace(s), "."))
+	}
+	return out
+}
+
+func TestReadinessPaths_ZerlegtMehrfachpfade(t *testing.T) {
+	assert.Equal(t, []string{"status.phase"}, readinessPaths(".status.phase"))
+	assert.Equal(t, []string{"status.a", "status.b"}, readinessPaths("[status.a, .status.b]"))
+	assert.Equal(t, []string{"spec.x", "status.b"}, readinessPaths("[spec.x,status.b]"),
+		"ein Teilpfad ausserhalb von status muss erhalten bleiben, damit die Pruefung ihn ablehnt")
 }

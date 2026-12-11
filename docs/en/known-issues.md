@@ -70,8 +70,12 @@ plan are pending. The definition has five limits:
 - **The host is cluster-internal** (`<name>.<namespace>.svc`). Only workloads
   with access to the cluster network reach it.
 - **One secret survives deprovision:** `<name>-dashboards-password`. The
-  operator creates it without an ownerReference. The PVC is removed, because
-  the definition sets `persistentVolumeClaimRetentionPolicy.whenDeleted: Delete`.
+  operator creates it without an ownerReference. In plan `dev` the PVC is
+  removed, because the definition sets
+  `persistentVolumeClaimRetentionPolicy.whenDeleted: Delete`. In plan `prod`
+  (`retainOnDeprovision: true`) the broker does not delete the CR; CR, PVC and
+  secrets stay on purpose. This behaviour has not yet been checked against the
+  operator.
 - **A privileged init container.** By default (`general.setVMMaxMapCount: true`)
   the operator sets `vm.max_map_count` through a privileged init container. A
   namespace with Pod Security `restricted` rejects it; there the node has to

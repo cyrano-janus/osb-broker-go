@@ -104,7 +104,7 @@ func TestOpenSearch_ServicenameUndAdminSecretBleibenDemOperatorUeberlassen(t *te
 // status.health taugt nicht: ein Einzelknoten steht auf yellow, sobald ein
 // Index ein Replikat fuehrt. status.phase steht auf RUNNING, bevor ein Pod
 // laeuft. Beide Zustaende sind im Probelauf so aufgetreten.
-func TestOpenSearch_ReadinessHaengtAnInitialized(t *testing.T) {
+func TestOpenSearch_ReadinessHaengtAnInitializedUndAdminSecret(t *testing.T) {
 	sd := loadShippedDefinition(t, "opensearch-cluster")
 
 	for _, tc := range []struct {
@@ -115,9 +115,17 @@ func TestOpenSearch_ReadinessHaengtAnInitialized(t *testing.T) {
 		{"frisch angelegt, Pods noch Pending", map[string]interface{}{
 			"phase": "RUNNING", "health": "unknown", "adminsecretcreated": true}, false},
 		{"Einzelknoten fertig, aber yellow", map[string]interface{}{
-			"phase": "RUNNING", "health": "yellow", "initialized": true, "availableNodes": int64(1)}, true},
+			"phase": "RUNNING", "health": "yellow", "initialized": true, "adminsecretcreated": true, "availableNodes": int64(1)}, true},
 		{"fertig und green", map[string]interface{}{
-			"phase": "RUNNING", "health": "green", "initialized": true}, true},
+			"phase": "RUNNING", "health": "green", "initialized": true, "adminsecretcreated": true}, true},
+		// Der Bind liest das Admin-Secret. Steht initialized vor dem Secret,
+		// darf der Broker noch nicht "bereit" melden.
+		{"initialized, Admin-Secret noch nicht angelegt", map[string]interface{}{
+			"phase": "RUNNING", "health": "green", "initialized": true}, false},
+		{"initialized, Admin-Secret ausdruecklich false", map[string]interface{}{
+			"phase": "RUNNING", "health": "green", "initialized": true, "adminsecretcreated": false}, false},
+		{"Admin-Secret da, initialized false", map[string]interface{}{
+			"phase": "RUNNING", "health": "unknown", "initialized": false, "adminsecretcreated": true}, false},
 	} {
 		cr := &unstructured.Unstructured{Object: map[string]interface{}{}}
 		require.NoError(t, unstructured.SetNestedMap(cr.Object, tc.status, "status"))

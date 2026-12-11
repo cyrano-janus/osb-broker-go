@@ -71,9 +71,11 @@ drei Knoten stehen aus. Die Definition hat fünf Grenzen:
 - **Der Host ist clusterintern** (`<name>.<namespace>.svc`). Erreichbar ist er
   nur für Workloads mit Zugang zum Cluster-Netz.
 - **Ein Secret bleibt nach dem Deprovision stehen:** `<name>-dashboards-password`.
-  Der Operator legt es ohne ownerReference an. Das PVC dagegen geht mit, weil
-  die Definition `persistentVolumeClaimRetentionPolicy.whenDeleted: Delete`
-  setzt.
+  Der Operator legt es ohne ownerReference an. Das PVC geht im Plan `dev` mit,
+  weil die Definition `persistentVolumeClaimRetentionPolicy.whenDeleted: Delete`
+  setzt. Im Plan `prod` (`retainOnDeprovision: true`) löscht der Broker das CR
+  nicht; CR, PVC und Secrets bleiben gewollt stehen. Dieses Verhalten ist am
+  Operator noch nicht geprüft.
 - **Ein privilegierter Init-Container.** Der Operator setzt
   `vm.max_map_count` per Vorgabe (`general.setVMMaxMapCount: true`) über einen
   privilegierten Init-Container. Ein Namespace mit Pod Security `restricted`
