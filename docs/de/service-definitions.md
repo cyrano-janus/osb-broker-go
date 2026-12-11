@@ -180,7 +180,11 @@ kubectl get clusters.postgresql.cnpg.io -A -l osb.io/retained-instance
 **Ohne Datensatz wird gelöscht.** Kennt der Broker den Plan einer Instanz nicht
 mehr, hält er nicht zurück: das wäre eine Annahme über einen Plan, den er nicht
 kennt, und jede verlorene Buchführung würde stillschweigend Ressourcen
-anhäufen. Und: schreibe die Absicht in die `description` — das ist der Text,
+anhäufen. Über HTTP liest der Broker den Datensatz dafür genau einmal: fehlt er,
+ist die Antwort `410 Gone`, gelöscht wird nichts. Den gelesenen Datensatz
+reicht er an die Engine weiter, damit ein paralleles `DELETE` oder ein
+vorübergehender Speicherfehler den Plan nicht zwischendurch unkenntlich macht.
+Und: schreibe die Absicht in die `description` — das ist der Text,
 den ein Benutzer in `cf marketplace` sieht.
 
 ### Was der Katalog von sich aus sagt

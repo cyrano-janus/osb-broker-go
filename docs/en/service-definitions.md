@@ -177,7 +177,11 @@ kubectl get clusters.postgresql.cnpg.io -A -l osb.io/retained-instance
 
 **Without a record it deletes.** If the broker no longer knows an instance's
 plan it does not retain: that would be an assumption about a plan it does not
-know, and every lost bookkeeping entry would silently pile up resources. And:
+know, and every lost bookkeeping entry would silently pile up resources. Over
+HTTP the broker reads the record exactly once for this: if it is missing, the
+answer is `410 Gone` and nothing is deleted. It hands the record it read to the
+engine, so that a concurrent `DELETE` or a transient store error cannot make the
+plan unknown in between. And:
 write the intent into the `description` — that is the text a user sees in
 `cf marketplace`.
 

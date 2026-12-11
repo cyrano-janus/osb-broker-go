@@ -293,12 +293,32 @@ func (e *Engine) rollbackPartialProvision(ctx context.Context, namespace string,
 // clears the instance record. For single-doc templates this degrades to
 // deleting the one sanitized safeName CR (legacy behaviour).
 func (e *Engine) DeprovisionInstance(ctx context.Context, sd *ServiceDefinition, namespace, instanceID string) error {
-	safeName := SanitizeInstanceName(instanceID)
-
 	var rec *InstanceRecord
 	if r, err := e.regGet(ctx, instanceID); err == nil {
 		rec = r
 	}
+	return e.deprovision(ctx, sd, namespace, instanceID, rec)
+}
+
+// DeprovisionKnownInstance loescht wie DeprovisionInstance, aber mit dem
+// Datensatz, den der Aufrufer schon gelesen hat.
+//
+// Der Handler liest den Datensatz ohnehin, um 410 Gone zu beantworten. Liest
+// die Engine ihn ein zweites Mal, kann dieser zweite Zugriff scheitern - ein
+// paralleles DELETE hat ihn eben entfernt, oder der Speicher antwortet
+// voruebergehend nicht. Ohne Datensatz kennt die Engine den Plan nicht und
+// faellt aufs Loeschen zurueck; ein Plan mit retainOnDeprovision verloere so
+// seine Daten (Review Codex 2026-12-11). Mit dem schon gelesenen Datensatz
+// gibt es diesen zweiten Zugriff nicht.
+func (e *Engine) DeprovisionKnownInstance(ctx context.Context, sd *ServiceDefinition, namespace string, rec *InstanceRecord) error {
+	if rec == nil || rec.ID == "" {
+		return fmt.Errorf("deprovision: instance record required")
+	}
+	return e.deprovision(ctx, sd, namespace, rec.ID, rec)
+}
+
+func (e *Engine) deprovision(ctx context.Context, sd *ServiceDefinition, namespace, instanceID string, rec *InstanceRecord) error {
+	safeName := SanitizeInstanceName(instanceID)
 
 	// Loeschschutz: der Plan behaelt seine Ressourcen. Der Broker gibt die
 	// Instanz trotzdem auf - OSB kennt kein "teilweise geloescht", und die

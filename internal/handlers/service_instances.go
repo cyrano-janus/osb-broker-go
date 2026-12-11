@@ -169,8 +169,10 @@ func (h *Handlers) DeprovisionServiceInstance(c *gin.Context) {
 		}
 	}
 
-	namespace := h.instanceNamespace(c.Request.Context(), instanceID)
-	if err := h.engine.Engine.DeprovisionInstance(c.Request.Context(), sd, namespace, instanceID); err != nil {
+	// Datensatz und Namespace aus dem einen Lesezugriff oben: ein zweiter
+	// koennte scheitern, und ohne Plan fiele der Loeschschutz weg.
+	namespace := namespaceOf(inst)
+	if err := h.engine.Engine.DeprovisionKnownInstance(c.Request.Context(), sd, namespace, instanceRecordOf(inst)); err != nil {
 		h.observeDeprovision(serviceID, "error")
 		respondOSBError(c, err)
 		return

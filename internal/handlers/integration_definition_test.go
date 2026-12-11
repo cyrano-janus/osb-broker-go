@@ -107,6 +107,15 @@ func newNoPlanChangeRouter(t *testing.T) (*gin.Engine, *definition.OperatorClien
 
 func routerForYAML(t *testing.T, defYAML string) (*gin.Engine, *definition.OperatorClient) {
 	t.Helper()
+	return routerForYAMLWithRegistry(t, defYAML, nil)
+}
+
+// routerForYAMLWithRegistry baut dieselbe Route; wrap legt sich, wenn gesetzt,
+// nur um den Speicher, den die Engine als Registry sieht. Der Broker liest
+// weiter den echten - so laesst sich ein zweiter Lesezugriff scheitern lassen,
+// waehrend der erste gelingt.
+func routerForYAMLWithRegistry(t *testing.T, defYAML string, wrap func(broker.StateStore) broker.StateStore) (*gin.Engine, *definition.OperatorClient) {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 
 	sd, err := definition.Parse([]byte(defYAML))
@@ -119,7 +128,11 @@ func routerForYAML(t *testing.T, defYAML string) (*gin.Engine, *definition.Opera
 	engine := definition.NewEngine(oc, sd)
 
 	stateStore := broker.NewInMemoryStateStore()
-	engine.SetInstanceRegistry(&stateStoreRegistry{store: stateStore})
+	var regStore broker.StateStore = stateStore
+	if wrap != nil {
+		regStore = wrap(stateStore)
+	}
+	engine.SetInstanceRegistry(&stateStoreRegistry{store: regStore})
 
 	b := broker.New(stateStore)
 	h := New(b)
