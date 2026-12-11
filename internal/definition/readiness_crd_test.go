@@ -193,11 +193,15 @@ func TestReadinessPaths_ZerlegtMehrfachpfade(t *testing.T) {
 }
 
 // assertMultipathTypes: Bei einem Mehrfachpfad vergleicht die Engine das rohe
-// JSON-Array (etwa [true,true]) zeichenweise mit expectedValue. Ein Feld, das
-// der Operator als string fuehrt, kaeme als "true" in Anfuehrungszeichen an,
-// und die Instanz wuerde nie bereit. Deshalb muss expectedValue ein Array mit
-// genau einem Wert je Teilpfad sein, und wo ein Wert ein Boolean ist, muss das
-// Schema das Feld als boolean deklarieren.
+// JSON-Array (etwa [true,true]) zeichenweise mit expectedValue. Anders als beim
+// einfachen Pfad zaehlt dort der JSON-Typ: ein Boolean steht als true, ein
+// String als "true" im Array. Passt der Typ in expectedValue nicht zum Schema,
+// wird die Instanz nie bereit. Deshalb muss expectedValue ein kompaktes Array
+// mit genau einem Wert je Teilpfad sein, und jeder Wert muss den JSON-Typ haben,
+// den das Schema fuer sein Feld deklariert.
+//
+// Beim einfachen Pfad ist das nicht noetig: die Engine vergleicht dort
+// res.String() ohne Gross-/Kleinschreibung, true und "true" ergeben beide true.
 func assertMultipathTypes(t *testing.T, paths []string, expected string, props map[string]interface{}) {
 	t.Helper()
 	if len(paths) < 2 {
@@ -211,16 +215,61 @@ func assertMultipathTypes(t *testing.T, paths []string, expected string, props m
 		"expectedValue muss kompakt geschrieben sein - die Engine vergleicht das rohe, kompakte Array")
 
 	for i, path := range paths {
-		if _, isBool := want[i].(bool); !isBool {
-			continue
-		}
 		rest := strings.TrimPrefix(path, "status.")
 		require.NotContains(t, rest, ".",
-			"%s: Typpruefung kennt nur direkte status-Felder", path)
+			"%s: die Typpruefung kennt nur direkte status-Felder - fuer verschachtelte "+
+				"Felder muss sie erst erweitert werden", path)
 		schema, _ := props[rest].(map[string]interface{})
-		assert.Equal(t, "boolean", schema["type"],
-			"%s wird mit einem Boolean verglichen, das Schema fuehrt aber %v", path, schema["type"])
+		schemaType, _ := schema["type"].(string)
+		assert.True(t, jsonTypeMatchesSchema(want[i], schemaType),
+			"%s: expectedValue fuehrt %s (%T), das Schema deklariert %q - der Vergleich kann nie zutreffen",
+			path, mustCompactValue(t, want[i]), want[i], schemaType)
 	}
+}
+
+// jsonTypeMatchesSchema sagt, ob ein aus JSON gelesener Wert so im Status
+// stehen kann, wie das OpenAPI-Schema das Feld deklariert.
+func jsonTypeMatchesSchema(v interface{}, schemaType string) bool {
+	switch x := v.(type) {
+	case bool:
+		return schemaType == "boolean"
+	case string:
+		return schemaType == "string"
+	case float64:
+		if schemaType == "number" {
+			return true
+		}
+		return schemaType == "integer" && x == float64(int64(x))
+	default:
+		return false // null, Objekte, Arrays: als Readiness-Wert nicht vorgesehen
+	}
+}
+
+func TestJSONTypeMatchesSchema(t *testing.T) {
+	for _, tc := range []struct {
+		v          interface{}
+		schemaType string
+		ok         bool
+	}{
+		{true, "boolean", true},
+		{true, "string", false},
+		{"true", "string", true},
+		{"true", "boolean", false}, // die Luecke aus der dritten Pruefrunde
+		{float64(3), "integer", true},
+		{float64(3.5), "integer", false},
+		{float64(3.5), "number", true},
+		{nil, "boolean", false},
+		{true, "", false}, // Feld ohne Typ im Schema: nicht beweisbar, also ablehnen
+	} {
+		assert.Equal(t, tc.ok, jsonTypeMatchesSchema(tc.v, tc.schemaType), "%#v gegen %q", tc.v, tc.schemaType)
+	}
+}
+
+func mustCompactValue(t *testing.T, v interface{}) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	require.NoError(t, err)
+	return string(b)
 }
 
 func mustCompact(t *testing.T, s string) string {
