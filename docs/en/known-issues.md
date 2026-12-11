@@ -54,11 +54,12 @@ When a path misses, `last_operation` reports the reason together with the
 condition names the operator actually publishes, and the run ends in `failed`
 after `timeoutSeconds` instead of an endless poll.
 
-**`opensearch-cluster` is checked against the operator, not through Cloud
-Foundry.** Provision, readiness, access with the admin credentials and teardown
-are proven against operator 3.0.0 (Helm chart 3.0.14). The flow from
-[add-a-service.md](how-to/add-a-service.md) step 7 and the three-node `prod`
-plan are pending. The definition has five limits:
+**`opensearch-cluster` is accepted through Cloud Foundry, not on a target
+system.** The flow from [add-a-service.md](how-to/add-a-service.md) step 7 is
+proven on the development platform for `dev` (one node) and `prod` (three
+nodes) against operator 3.0.0 (Helm chart 3.0.14), including HTTPS access with
+the admin credentials. From a CF app only TCP reachability of port 9200 is
+checked, not the TLS login. The definition has six limits:
 
 - **One credential per instance.** All bindings share the admin secret
   `<name>-admin-password`. A single binding can be neither revoked nor
@@ -74,12 +75,18 @@ plan are pending. The definition has five limits:
   removed, because the definition sets
   `persistentVolumeClaimRetentionPolicy.whenDeleted: Delete`. In plan `prod`
   (`retainOnDeprovision: true`) the broker does not delete the CR; CR, PVC and
-  secrets stay on purpose. This behaviour has not yet been checked against the
-  operator.
+  secrets stay on purpose (shown at acceptance: CR and three PVCs). Whoever no
+  longer needs the data deletes the CR by hand; the PVCs go with it.
 - **A privileged init container.** By default (`general.setVMMaxMapCount: true`)
   the operator sets `vm.max_map_count` through a privileged init container. A
   namespace with Pod Security `restricted` rejects it; there the node has to
   provide the value itself.
+- **The binding's `uri` does not encode the credentials.** User and password go
+  into the userinfo part as they are; a character such as `/` or `@` in the
+  password would break the URI. The same holds for `rabbitmq-cluster`. Whether
+  the operators generate such characters is not checked. A fix needs an
+  encoding template function in the engine; until then `username` and
+  `password` are the reliable keys.
 
 **The `Dockerfile` declares `EXPOSE 8080`** while the chart with TLS listens on
 8443. Harmless, but misleading.

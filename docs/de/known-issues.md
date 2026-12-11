@@ -55,11 +55,13 @@ Trifft ein Pfad daneben, meldet `last_operation` den Grund samt der
 Condition-Namen, die der Operator tatsächlich führt, und der Vorgang endet nach
 `timeoutSeconds` in `failed` statt in einer endlosen Abfrage.
 
-**`opensearch-cluster` ist am Operator geprüft, nicht über Cloud Foundry.**
-Provision, Readiness, Zugang mit den Admin-Zugangsdaten und Rückbau sind am
-Operator 3.0.0 (Helm-Chart 3.0.14) belegt. Der Ablauf aus
-[add-a-service.md](how-to/add-a-service.md) Schritt 7 und der Plan `prod` mit
-drei Knoten stehen aus. Die Definition hat fünf Grenzen:
+**`opensearch-cluster` ist über Cloud Foundry abgenommen, nicht auf einem
+Zielsystem.** Der Ablauf aus [add-a-service.md](how-to/add-a-service.md)
+Schritt 7 ist auf der Entwicklungsplattform für `dev` (ein Knoten) und `prod`
+(drei Knoten) gegen Operator 3.0.0 (Helm-Chart 3.0.14) belegt, einschließlich
+HTTPS-Zugang mit den Admin-Zugangsdaten. Aus einer CF-App ist nur die
+TCP-Erreichbarkeit von Port 9200 geprüft, nicht die TLS-Anmeldung. Die
+Definition hat sechs Grenzen:
 
 - **Ein Zugang je Instanz.** Alle Bindings teilen das Admin-Secret
   `<name>-admin-password`. Ein einzelnes Binding lässt sich weder sperren noch
@@ -74,12 +76,19 @@ drei Knoten stehen aus. Die Definition hat fünf Grenzen:
   Der Operator legt es ohne ownerReference an. Das PVC geht im Plan `dev` mit,
   weil die Definition `persistentVolumeClaimRetentionPolicy.whenDeleted: Delete`
   setzt. Im Plan `prod` (`retainOnDeprovision: true`) löscht der Broker das CR
-  nicht; CR, PVC und Secrets bleiben gewollt stehen. Dieses Verhalten ist am
-  Operator noch nicht geprüft.
+  nicht; CR, PVCs und Secrets bleiben gewollt stehen (bei der Abnahme belegt:
+  CR und drei PVCs). Wer die Daten nicht mehr braucht, löscht das CR von Hand;
+  die PVCs gehen dann mit.
 - **Ein privilegierter Init-Container.** Der Operator setzt
   `vm.max_map_count` per Vorgabe (`general.setVMMaxMapCount: true`) über einen
   privilegierten Init-Container. Ein Namespace mit Pod Security `restricted`
   lässt ihn nicht zu; dort muss der Knoten den Wert selbst mitbringen.
+- **Die `uri` im Binding kodiert die Zugangsdaten nicht.** Benutzer und
+  Passwort stehen roh im Userinfo-Teil; ein Zeichen wie `/` oder `@` im
+  Passwort machte die URI ungültig. Dasselbe gilt für `rabbitmq-cluster`. Ob
+  die Operatoren solche Zeichen erzeugen, ist nicht geprüft. Abhilfe braucht
+  eine Template-Funktion zum Kodieren in der Engine; bis dahin sind `username`
+  und `password` die verlässlichen Schlüssel.
 
 **`Dockerfile` gibt `EXPOSE 8080` an**, während das Chart mit TLS auf 8443
 lauscht. Folgenlos, aber irreführend.

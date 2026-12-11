@@ -181,7 +181,7 @@ zur Laufzeit unter `/openapi.yaml` und
 | `cnpg-postgresql.yaml` | CloudNativePG | Ende zu Ende verifiziert |
 | `cnpg-pgvector.yaml` | CloudNativePG | Ende zu Ende verifiziert, bis in die Datenbank |
 | `rabbitmq-cluster.yaml` | RabbitMQ Cluster Operator | Ende zu Ende verifiziert |
-| `opensearch-cluster.yaml` | OpenSearch Kubernetes Operator | Plan `dev` am Operator geprüft (Provision, Readiness, Zugang, Rückbau); Plan `prod` und Ende zu Ende über Cloud Foundry stehen aus |
+| `opensearch-cluster.yaml` | OpenSearch Kubernetes Operator | Pläne `dev` und `prod` über Cloud Foundry auf der Entwicklungsplattform abgenommen (Provision, Readiness, Bind, Zugang per HTTPS, Unbind, Deprovision); TLS-Anmeldung aus einer CF-App nicht geprüft |
 
 **Fünf weitere liegen unter `definitions/unsupported/` und werden nicht
 geladen** — Redis und Redpanda, weil ihre Lizenz die Bereitstellung als managed
