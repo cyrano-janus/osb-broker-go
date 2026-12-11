@@ -180,6 +180,7 @@ served at runtime under `/openapi.yaml` and
 | `cnpg-postgresql.yaml` | CloudNativePG | verified end to end |
 | `rabbitmq-cluster.yaml` | RabbitMQ cluster operator | verified end to end |
 | `cnpg-pgvector.yaml` | CloudNativePG | verified end to end, down into the database |
+| `opensearch-cluster.yaml` | OpenSearch Kubernetes Operator | checked against the operator (provision, readiness, access, teardown); end to end through Cloud Foundry is pending |
 
 **Five more sit under `definitions/unsupported/` and are not loaded** — Redis
 and Redpanda because their licence forbids offering the software as a managed

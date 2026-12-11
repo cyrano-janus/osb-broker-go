@@ -54,6 +54,29 @@ When a path misses, `last_operation` reports the reason together with the
 condition names the operator actually publishes, and the run ends in `failed`
 after `timeoutSeconds` instead of an endless poll.
 
+**`opensearch-cluster` is checked against the operator, not through Cloud
+Foundry.** Provision, readiness, access with the admin credentials and teardown
+are proven against operator 3.0.0 (Helm chart 3.0.14). The flow from
+[add-a-service.md](how-to/add-a-service.md) step 7 and the three-node `prod`
+plan are pending. The definition has five limits:
+
+- **One credential per instance.** All bindings share the admin secret
+  `<name>-admin-password`. A single binding can be neither revoked nor
+  rotated. The operator offers no per-binding users: `OpensearchUser` is
+  deprecated and expects a pre-existing password secret (ADR 0011).
+- **TLS without CA in the binding.** The operator signs the HTTP certificate
+  with its own CA (`<name>-ca`). The binding does not carry it, so a client
+  cannot verify the certificate.
+- **The host is cluster-internal** (`<name>.<namespace>.svc`). Only workloads
+  with access to the cluster network reach it.
+- **One secret survives deprovision:** `<name>-dashboards-password`. The
+  operator creates it without an ownerReference. The PVC is removed, because
+  the definition sets `persistentVolumeClaimRetentionPolicy.whenDeleted: Delete`.
+- **A privileged init container.** By default (`general.setVMMaxMapCount: true`)
+  the operator sets `vm.max_map_count` through a privileged init container. A
+  namespace with Pod Security `restricted` rejects it; there the node has to
+  provide the value itself.
+
 **The `Dockerfile` declares `EXPOSE 8080`** while the chart with TLS listens on
 8443. Harmless, but misleading.
 

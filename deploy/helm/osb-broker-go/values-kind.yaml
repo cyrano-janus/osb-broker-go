@@ -359,6 +359,161 @@ definitions:
 
         bind:
           credentialsFromSecret: "{{ .safeName }}-app"
+    opensearch-cluster.yaml: |
+      apiVersion: broker.osb.io/v1alpha1
+      kind: ServiceDefinition
+      metadata:
+        name: opensearch-cluster
+      spec:
+        offering:
+          id: ea8b828b-9932-43cb-a126-f2e2749d942e
+          name: opensearch-cluster
+          description: "OpenSearch clusters via opensearch-project/opensearch-k8s-operator"
+          bindable: true
+          tags:
+            - opensearch
+            - search
+            - analytics
+          metadata:
+            displayName: "OpenSearch"
+            longDescription: >-
+              Ein OpenSearch-Cluster, betrieben vom OpenSearch Kubernetes Operator.
+              Volltextsuche und Analyse ueber HTTPS mit Basic Auth.
+            providerDisplayName: "OpenSearch Project"
+            documentationUrl: "https://docs.opensearch.org/latest/"
+            supportUrl: "https://github.com/opensearch-project/opensearch-k8s-operator/issues"
+          plans:
+            - id: a2954e26-d975-42e6-bcb9-b9f4295a541c
+              name: dev
+              metadata:
+                displayName: "Dev"
+                bullets:
+                  - "1 Knoten, kein Failover"
+                  - "5Gi Speicher, bis 20Gi einstellbar"
+                  - "Loeschen entfernt die Daten"
+              description: "Single node, 5Gi storage"
+              params:
+                replicas: 1
+                storageSize: 5Gi
+              allowedParameters: [storageSize]
+              parameterLimits:
+                storageSize: {max: 20Gi}
+            - id: 30200032-100e-469a-a45f-6c2986a475bf
+              name: prod
+              metadata:
+                displayName: "Prod"
+                bullets:
+                  - "3 Knoten, jeder Cluster-Manager und Datenknoten"
+                  - "20Gi Speicher je Knoten, bis 100Gi einstellbar"
+                  - "Loeschen laesst die Daten stehen"
+              description: "3-node HA cluster, 20Gi storage per node. Deleting the service keeps the data."
+              params:
+                replicas: 3
+                storageSize: 20Gi
+              parameterLimits:
+                storageSize: {max: 100Gi}
+              # Wie bei RabbitMQ prod: die Instanz wird aufgegeben, der Cluster
+              # bleibt stehen und ist ueber osb.io/retained-instance auffindbar.
+              retainOnDeprovision: true
+              allowedParameters: [storageSize]
+
+        provision:
+          apiVersion: opensearch.org/v1
+          kind: OpenSearchCluster
+          # Belegt am Operator 3.0.0 (Chart 3.0.14) im Pilot-Cluster:
+          # - Der Service heisst wie spec.general.serviceName, deshalb safeName.
+          # - Ein Knotenpool: jeder Knoten ist Cluster-Manager und Datenknoten. Zwei
+          #   Pools mit je .plan.replicas verdoppeln die Knotenzahl.
+          # - Ohne persistentVolumeClaimRetentionPolicy.whenDeleted=Delete bleibt
+          #   das PVC nach dem Loeschen des CR stehen, samt Daten.
+          # - security.config bleibt leer: dann erzeugt der Operator das
+          #   Admin-Secret <name>-admin-password selbst (ADR 0011).
+          template: |
+            apiVersion: opensearch.org/v1
+            kind: OpenSearchCluster
+            metadata:
+              name: {{ .safeName }}
+              labels:
+                app.kubernetes.io/managed-by: osb-broker-go
+                osb.io/instance-id: {{ .instanceID }}
+            spec:
+              general:
+                serviceName: {{ .safeName }}
+                version: "2.19.2"
+                httpPort: 9200
+                persistentVolumeClaimRetentionPolicy:
+                  whenDeleted: Delete
+                  whenScaled: Retain
+              security:
+                tls:
+                  http:
+                    generate: true
+                  transport:
+                    generate: true
+                    perNode: true
+              nodePools:
+                - component: nodes
+                  replicas: {{ .plan.replicas }}
+                  diskSize: {{ .plan.storageSize }}
+                  roles:
+                    - cluster_manager
+                    - data
+                    - ingest
+                  persistence:
+                    pvc:
+                      accessModes:
+                        - ReadWriteOnce
+                  resources:
+                    requests:
+                      cpu: 500m
+                      memory: 2Gi
+                    limits:
+                      cpu: "2"
+                      memory: 2Gi
+
+        # Nicht status.health: ein Einzelknoten steht auf yellow, sobald ein Index
+        # ein Replikat fuehrt, das keinen zweiten Knoten findet (im Probelauf nach
+        # wenigen Minuten). status.phase taugt ebenso wenig - es steht auf RUNNING,
+        # bevor ein Pod laeuft. status.initialized wird true, wenn der Cluster
+        # gebootstrapt und die Sicherheitskonfiguration eingespielt ist.
+        # Der Operator 3.0.0 fuehrt keine status.conditions.
+        readiness:
+          statusJSONPath: 'status.initialized'
+          expectedValue: "true"
+          timeoutSeconds: 900
+
+        bind:
+          # Der Operator legt <name>-admin-password mit den Keys username und
+          # password an. Alle Bindings einer Instanz teilen diesen Zugang - es gibt
+          # keinen Benutzer je Binding (OpensearchUser ist deprecated und verlangt
+          # ein vorgegebenes Passwort-Secret).
+          credentialsFromSecret: "{{ .safeName }}-admin-password"
+          type: opensearch
+          provider: opensearch-k8s-operator
+
+          # Das Mapping kennt nur .credentials und .fromStatus. Servicename und
+          # Namespace stehen am CR selbst (objectName leer = das provisionierte CR).
+          fromStatus:
+            - name: service
+              apiVersion: opensearch.org/v1
+              kind: OpenSearchCluster
+              jsonPath: 'spec.general.serviceName'
+            - name: namespace
+              apiVersion: opensearch.org/v1
+              kind: OpenSearchCluster
+              jsonPath: 'metadata.namespace'
+
+          mapping:
+            - name: username
+              from: username
+            - name: password
+              from: password
+            - name: host
+              value: "{{ .fromStatus.service }}.{{ .fromStatus.namespace }}.svc"
+            - name: port
+              value: "9200"
+            - name: uri
+              value: "https://{{ .credentials.username }}:{{ .credentials.password }}@{{ .fromStatus.service }}.{{ .fromStatus.namespace }}.svc:9200"
     rabbitmq-cluster.yaml: |
       apiVersion: broker.osb.io/v1alpha1
       kind: ServiceDefinition
