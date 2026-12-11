@@ -492,3 +492,44 @@ func TestChart_ZertifikatsLaufzeitIstWeglassbar(t *testing.T) {
 	assert.NotContains(t, cert, "renewBefore:")
 	assert.Contains(t, cert, "issuerRef:", "das Certificate muss trotzdem vollstaendig sein")
 }
+
+// deploy/k8s ist der zweite Weg, den Broker auszurollen (und der von CI L2).
+// Seine ClusterRole lief dem Chart hinterher: `databases` fehlte, jedes
+// pgvector-Provision endete mit 403 - aufgefallen erst, als L2 nach Wochen
+// wieder bis zum Gate kam. Gleiche Gruppen, gleiche Ressourcen.
+func TestK8s_OperatorRBACEntsprichtDemChart(t *testing.T) {
+	type regel struct {
+		APIGroups []string `yaml:"apiGroups"`
+		Resources []string `yaml:"resources"`
+	}
+	var role struct {
+		Kind  string  `yaml:"kind"`
+		Rules []regel `yaml:"rules"`
+	}
+	dec := yaml.NewDecoder(strings.NewReader(read(t, "deploy/k8s/operator-rbac.yaml")))
+	got := map[string]map[string]bool{}
+	for {
+		role.Kind, role.Rules = "", nil
+		if err := dec.Decode(&role); err != nil {
+			break
+		}
+		if role.Kind != "ClusterRole" {
+			continue
+		}
+		for _, r := range role.Rules {
+			for _, g := range r.APIGroups {
+				if g == "" {
+					continue // Kerngruppe (secrets, namespaces) steht nicht in operatorCRDs
+				}
+				if got[g] == nil {
+					got[g] = map[string]bool{}
+				}
+				for _, res := range r.Resources {
+					got[g][res] = true
+				}
+			}
+		}
+	}
+	assert.Equal(t, chartRBACResources(t), got,
+		"deploy/k8s/operator-rbac.yaml und rbac.operatorCRDs im Chart weichen voneinander ab")
+}
