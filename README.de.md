@@ -11,8 +11,8 @@ Open-Service-Broker-API verfügbar. Ein neuer Service ist eine YAML-Datei, kein
 neuer Broker: kein Code je Service, keine externe Datenbank.
 
 **Angeboten werden vier Dienste** — PostgreSQL, PostgreSQL mit pgvector,
-RabbitMQ und SeaweedFS —, davon drei Ende zu Ende gegen einen laufenden
-Operator belegt. Der Katalog wächst entlang eines benannten Bedarfs, nicht
+RabbitMQ und OpenSearch —, alle Ende zu Ende gegen einen laufenden Operator
+belegt. Der Katalog wächst entlang eines benannten Bedarfs, nicht
 entlang des Möglichen: ein Dienst kommt hinzu, wenn ihn eine konkrete Last
 verlangt **und** sein Operator das Dreier-Muster erfüllt. Warum das so ist,
 steht in [ADR 0008](docs/de/adr/0008-depth-over-breadth.md).
@@ -181,6 +181,7 @@ zur Laufzeit unter `/openapi.yaml` und
 | `cnpg-postgresql.yaml` | CloudNativePG | Ende zu Ende verifiziert |
 | `cnpg-pgvector.yaml` | CloudNativePG | Ende zu Ende verifiziert, bis in die Datenbank |
 | `rabbitmq-cluster.yaml` | RabbitMQ Cluster Operator | Ende zu Ende verifiziert |
+| `opensearch-cluster.yaml` | OpenSearch Kubernetes Operator | Pläne `dev` und `prod` über Cloud Foundry auf der Entwicklungsplattform abgenommen (Provision, Readiness, Bind, Zugang per HTTPS, Unbind, Deprovision); TLS-Anmeldung aus einer CF-App nicht geprüft |
 
 **Fünf weitere liegen unter `definitions/unsupported/` und werden nicht
 geladen** — Redis und Redpanda, weil ihre Lizenz die Bereitstellung als managed

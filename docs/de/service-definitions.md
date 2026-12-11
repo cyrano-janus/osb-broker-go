@@ -25,13 +25,14 @@ müssen zusammen vorhanden sein:
    auf „fertig" umspringt.
 
 **Wo das Versprechen „nur YAML" bricht.** Fehlt eines der drei, hilft die beste
-Definition nicht. Ausgeliefert werden drei, davon zwei durchgängig erprobt:
+Definition nicht. Ausgeliefert werden vier, alle durchgängig erprobt:
 
 | Definition | Zustand |
 |---|---|
 | `cnpg-postgresql` | Ende zu Ende verifiziert, die Referenz für die einfache Form |
 | `cnpg-pgvector` | Ende zu Ende verifiziert, die Referenz für mehrteilige Manifeste |
 | `rabbitmq-cluster` | Ende zu Ende verifiziert, die Referenz für die vollständige Form |
+| `opensearch-cluster` | Ende zu Ende über Cloud Foundry auf der Entwicklungsplattform verifiziert (`dev`, `prod`); TLS-Anmeldung aus einer CF-App nicht geprüft; die Referenz für `fromStatus` am eigenen CR |
 
 Fünf weitere liegen unter `definitions/unsupported/` und werden nicht geladen.
 Zwei davon scheitern an der Lizenz (Redis, Redpanda untersagen die

@@ -11,7 +11,7 @@ Broker API. A new service is a YAML file, not a new broker: no code per
 service, no external database.
 
 **Four services are offered** — PostgreSQL, PostgreSQL with pgvector, RabbitMQ
-and SeaweedFS — three of them proven end to end against a running operator. The
+and OpenSearch — all of them proven end to end against a running operator. The
 catalogue grows along a named demand, not along what is possible: a service is
 added when a concrete workload asks for it **and** its operator satisfies the
 three-part pattern. Why that is so is in
@@ -180,6 +180,7 @@ served at runtime under `/openapi.yaml` and
 | `cnpg-postgresql.yaml` | CloudNativePG | verified end to end |
 | `rabbitmq-cluster.yaml` | RabbitMQ cluster operator | verified end to end |
 | `cnpg-pgvector.yaml` | CloudNativePG | verified end to end, down into the database |
+| `opensearch-cluster.yaml` | OpenSearch Kubernetes Operator | plans `dev` and `prod` accepted through Cloud Foundry on the development platform (provision, readiness, bind, HTTPS access, unbind, deprovision); TLS login from a CF app not checked |
 
 **Five more sit under `definitions/unsupported/` and are not loaded** — Redis
 and Redpanda because their licence forbids offering the software as a managed

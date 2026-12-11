@@ -1,0 +1,48 @@
+_comment: 'Auszug aus dem im Cluster installierten CRD des Operators: Gruppe, Kind und das status-Schema.'
+_source: kubectl get crd opensearchclusters.opensearch.org -o json (Operator 3.0.0, Helm-Chart 3.0.14,
+  im Pilot-Cluster installiert, 2026-12-11)
+group: opensearch.org
+kind: OpenSearchCluster
+versions:
+- name: v1
+  status:
+    description: ClusterStatus defines the observed state of Es
+    properties:
+      adminsecretcreated:
+        type: boolean
+      availableNodes:
+        description: AvailableNodes is the number of available instances.
+        format: int32
+        type: integer
+      componentsStatus:
+        items:
+          properties:
+            component:
+              type: string
+            conditions:
+              items:
+                type: string
+              type: array
+            description:
+              type: string
+            status:
+              type: string
+          type: object
+        type: array
+      contextsecretcreated:
+        type: boolean
+      health:
+        description: OpenSearchHealth is the health of the cluster as returned by the health API.
+        type: string
+      initialized:
+        type: boolean
+      phase:
+        description: 'INSERT ADDITIONAL STATUS FIELD - define observed state of cluster
+
+          Important: Run "make" to regenerate code after modifying this file'
+        type: string
+      version:
+        type: string
+    required:
+    - componentsStatus
+    type: object

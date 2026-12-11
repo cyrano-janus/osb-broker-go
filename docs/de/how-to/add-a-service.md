@@ -262,7 +262,10 @@ anlegt, aber nicht mit einem Namen versieht, kommt in dieser Liste nicht vor.
 - `versions.env` der Plattform, `BROKER_DEFINITIONS` — was ausgerollt wird.
 - `values.cfk8s.yaml` der Plattform, `rbac.operatorCRDs` — die Rechte.
 - `services/<operator>/service.env` — wie der Operator installiert wird.
-
-**Nicht** in `values-kind.yaml` des Broker-Repos: die Datei dupliziert die
-Definitionen als eingebettete YAML-Strings und ist bereits abgedriftet. Siehe
-[known-issues.md](../known-issues.md).
+- `values-kind.yaml` des Broker-Repos — die eingebettete Kopie der Definition,
+  zeichengleich mit `definitions/<name>.yaml`. Pflicht:
+  `internal/chart/sync_test.go` scheitert, wenn eine Definition fehlt oder
+  abweicht.
+- `values.yaml` des Broker-Repos, `rbac.operatorCRDs` — die CRD-Gruppe; derselbe
+  Wächter prüft, dass sie genau die Gruppen der Definitionen abdeckt. Siehe
+  [Das Chart bleibt mit dem Repo zusammen](local-development.md).

@@ -26,7 +26,7 @@ must be present together:
    "being created" to "done".
 
 **Where the "just YAML" promise breaks.** If one of the three is missing, the
-best definition does not help. Three definitions are shipped, two of them
+best definition does not help. Four definitions are shipped, all of them
 proven end to end:
 
 | Definition | State |
@@ -34,6 +34,7 @@ proven end to end:
 | `cnpg-postgresql` | verified end to end, the reference for the simple shape |
 | `rabbitmq-cluster` | verified end to end, the reference for the complete shape |
 | `cnpg-pgvector` | verified end to end, the reference for multi-document manifests |
+| `opensearch-cluster` | verified end to end through Cloud Foundry on the development platform (`dev`, `prod`); TLS login from a CF app not checked; the reference for `fromStatus` on the own CR |
 
 Five more sit under `definitions/unsupported/` and are not loaded. Two fail on
 their licence (Redis and Redpanda forbid offering the software as a managed
