@@ -128,23 +128,31 @@ func (h *Handlers) ProvisionServiceInstance(c *gin.Context) {
 // DeprovisionServiceInstance handles DELETE /v2/service_instances/:instance_id
 func (h *Handlers) DeprovisionServiceInstance(c *gin.Context) {
 	instanceID := c.Param("instance_id")
-	serviceID := c.Query("service_id")
-
-	// service_id ist bei DELETE laut Spezifikation Pflicht, aber die Instanz
-	// kennt ihren Service selbst. Fehlt die Angabe, ist das kein Grund, den
-	// Dienst stehen zu lassen.
-	if serviceID == "" {
-		if inst, err := h.broker.StoredInstance(c.Request.Context(), instanceID); err == nil && inst != nil {
-			serviceID = inst.ServiceID
-		}
-	}
 
 	// OSB 2.17: das Loeschen einer unbekannten Instanz ist 410 Gone. Genau
-	// daran erkennt die Plattform, dass ein Deprovision durch ist.
+	// daran erkennt die Plattform, dass ein Deprovision durch ist. Dieser eine
+	// Lesezugriff liefert alles Weitere: Service, Plan und Namespace.
 	inst, err := h.broker.StoredInstance(c.Request.Context(), instanceID)
 	if err != nil || inst == nil {
 		c.JSON(http.StatusGone, gin.H{"error": "Gone", "description": "instance not found"})
 		return
+	}
+
+	// Die Definition kommt aus dem Datensatz, nicht aus der Anfrage. Eine
+	// fremde service_id fuehrte sonst zu einer Definition, die den Plan der
+	// Instanz nicht kennt - und damit am Loeschschutz vorbei (Review Codex
+	// 2026-12-11). Fehlt die Angabe, ist das kein Grund, den Dienst stehen zu
+	// lassen; widerspricht sie dem Datensatz, ist die Anfrage falsch.
+	serviceID := c.Query("service_id")
+	if inst.ServiceID != "" {
+		if serviceID != "" && serviceID != inst.ServiceID {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":       "BadRequest",
+				"description": "service_id does not match the instance",
+			})
+			return
+		}
+		serviceID = inst.ServiceID
 	}
 
 	sd, err := h.definitionFor(serviceID)

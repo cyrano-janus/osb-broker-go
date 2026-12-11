@@ -114,7 +114,7 @@ func routerForYAML(t *testing.T, defYAML string) (*gin.Engine, *definition.Opera
 // nur um den Speicher, den die Engine als Registry sieht. Der Broker liest
 // weiter den echten - so laesst sich ein zweiter Lesezugriff scheitern lassen,
 // waehrend der erste gelingt.
-func routerForYAMLWithRegistry(t *testing.T, defYAML string, wrap func(broker.StateStore) broker.StateStore) (*gin.Engine, *definition.OperatorClient) {
+func routerForYAMLWithRegistry(t *testing.T, defYAML string, wrap func(broker.StateStore) broker.StateStore, more ...string) (*gin.Engine, *definition.OperatorClient) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 
@@ -125,7 +125,13 @@ func routerForYAMLWithRegistry(t *testing.T, defYAML string, wrap func(broker.St
 	require.NoError(t, clientgoscheme.AddToScheme(scheme))
 	ctrlClient := fake.NewClientBuilder().WithScheme(scheme).Build()
 	oc := definition.NewOperatorClient(ctrlClient)
-	engine := definition.NewEngine(oc, sd)
+	sds := []*definition.ServiceDefinition{sd}
+	for _, y := range more {
+		extra, err := definition.Parse([]byte(y))
+		require.NoError(t, err)
+		sds = append(sds, extra)
+	}
+	engine := definition.NewEngine(oc, sds...)
 
 	stateStore := broker.NewInMemoryStateStore()
 	var regStore broker.StateStore = stateStore

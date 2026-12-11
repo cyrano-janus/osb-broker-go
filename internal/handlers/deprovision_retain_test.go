@@ -75,3 +75,46 @@ func TestDeprovision_LoeschschutzHaeltOhneZweitenLesezugriff(t *testing.T) {
 		})
 	}
 }
+
+// Eine fremde service_id darf nicht zu einer Definition fuehren, die den Plan
+// der Instanz nicht kennt: sonst griffe der Loeschschutz nicht (Review Codex
+// 2026-12-11). Ohne service_id wird weiter geloescht - mit dem Schutz.
+func TestDeprovision_FremdeServiceIDUmgehtDenLoeschschutzNicht(t *testing.T) {
+	retainYAML := strings.Replace(testDefYAML,
+		"        params:\n          size: large\n",
+		"        params:\n          size: large\n        retainOnDeprovision: true\n", 1)
+	otherYAML := strings.NewReplacer(
+		"id: def-svc-0001", "id: def-svc-0002",
+		"name: test-db\n", "name: other-db\n",
+		"name: test-db\n    description", "name: other-db\n    description",
+		"id: def-plan-free", "id: other-plan-free",
+		"id: def-plan-paid", "id: other-plan-paid",
+	).Replace(testDefYAML)
+	require.Contains(t, otherYAML, "def-svc-0002")
+
+	router, oc := routerForYAMLWithRegistry(t, retainYAML, nil, otherYAML)
+	ctx := context.Background()
+
+	w := provisionJSON(router, "/v2/service_instances/inst-sid", map[string]interface{}{
+		"service_id": "def-svc-0001",
+		"plan_id":    "def-plan-paid",
+		"context":    map[string]interface{}{"platform": "cloudfoundry"},
+	})
+	require.Equal(t, http.StatusAccepted, w.Code, "body: %s", w.Body.String())
+
+	del := func(query string) int {
+		w := httptest.NewRecorder()
+		req, _ := http.NewRequest("DELETE", "/v2/service_instances/inst-sid"+query, nil)
+		req.Header.Set("X-Broker-API-Version", "2.17")
+		router.ServeHTTP(w, req)
+		return w.Code
+	}
+
+	assert.Equal(t, http.StatusBadRequest, del("?service_id=def-svc-0002&plan_id=other-plan-paid"))
+	_, err := oc.GetCR(ctx, "test.example.com/v1", "Database", "default", "osb-inst-sid")
+	require.NoError(t, err, "die fremde service_id darf nichts loeschen")
+
+	assert.Equal(t, http.StatusOK, del(""), "ohne service_id gilt der Datensatz")
+	_, err = oc.GetCR(ctx, "test.example.com/v1", "Database", "default", "osb-inst-sid")
+	assert.NoError(t, err, "retainOnDeprovision gilt auch ohne service_id")
+}
