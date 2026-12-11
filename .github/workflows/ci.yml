@@ -104,6 +104,9 @@ jobs:
           kubectl create configmap osb-definitions -n osb \
             --from-file=definitions/ \
             --dry-run=client -o yaml | kubectl apply -f -
+          # Die Instanzen landen in osb-instances (ADR 0010); deploy/k8s legt
+          # den Namespace nicht an, ohne ihn scheitert jedes Provision mit 404.
+          kubectl create namespace osb-instances --dry-run=client -o yaml | kubectl apply -f -
           # RBAC zuerst (Propagation-Delay abwarten), dann Broker-Deploy
           kubectl apply -f deploy/k8s/operator-rbac.yaml
           sleep 5
@@ -264,17 +267,17 @@ jobs:
           cluster_name: ci-tls
           wait: 30s
 
-      - name: Add CNPG CRDs
-        # values-ci.yaml rendert den ClusterImageCatalog (postgresImageCatalog.create).
-        # Ohne die CNPG-CRDs kennt der Cluster die Art nicht, und das Helm-
-        # Release scheitert vor dem ersten Pod. Der Operator selbst ist hier
-        # nicht noetig - dieser Job prueft TLS, nicht CNPG.
+      - name: Install CloudNativePG operator
+        # values-ci.yaml rendert den ClusterImageCatalog, und der Lebenszyklus-
+        # Check des Gates legt eine echte Instanz an: ohne CRDs scheitert das
+        # Helm-Release, ohne Operator wird die Instanz nie bereit.
         run: |
           set -e
-          kubectl apply --server-side --force-conflicts --field-manager=cnpg-crds \
+          kubectl apply --server-side --force-conflicts --field-manager=cnpg \
             -f https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.30.0/releases/cnpg-1.30.0.yaml >/dev/null
           kubectl wait --for condition=established --timeout=60s \
-            crd/clusterimagecatalogs.postgresql.cnpg.io
+            crd/clusters.postgresql.cnpg.io crd/clusterimagecatalogs.postgresql.cnpg.io
+          kubectl rollout status deployment/cnpg-controller-manager -n cnpg-system --timeout=240s
 
       - name: Deploy broker over TLS via the Helm chart
         run: |
@@ -293,9 +296,18 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
           # The chart is what carries TLS; this is also the only CI job that
           # exercises it at all.
+          kubectl create namespace osb-instances --dry-run=client -o yaml | kubectl apply -f -
+          # Das Chart kommt ohne Definitionen (leerer Katalog). Der Job gibt ihm
+          # dieselben Dateien wie L2, direkt aus definitions/ - keine zweite Kopie.
+          DEFS=()
+          for f in definitions/*.yaml; do
+            n=$(basename "$f"); DEFS+=(--set-file "definitions.files.${n//./\\.}=$f")
+          done
           helm upgrade --install osb deploy/helm/osb-broker-go -n osb \
-            -f deploy/helm/osb-broker-go/values-ci.yaml \
+            -f deploy/helm/osb-broker-go/values-ci.yaml "${DEFS[@]}" \
             --wait --timeout 180s
+          kubectl get configmap osb-broker-go-definitions -n osb -o jsonpath='{.data}' \
+            | python3 -c 'import json,sys; print("Definitionen im Chart:", sorted(json.load(sys.stdin)))'
           kubectl rollout status deployment/osb-broker-go -n osb --timeout=120s
 
       - name: Run osb-gate over HTTPS with a client certificate
