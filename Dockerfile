@@ -28,7 +28,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /broker .
 # Ebenfalls fest auf den Digest: `:nonroot` wird laufend neu gebaut, ohne
 # Digest waere das ausgelieferte Image nicht reproduzierbar. Der Digest ist der
 # des Multi-Arch-Index (amd64, arm64, ...), nicht einer einzelnen Plattform.
-# Stand 2026-12-18. Heben: `crane digest gcr.io/distroless/static-debian12:nonroot`.
+# Angehoben wird per Dependabot (.github/dependabot.yml); von Hand:
+# `crane digest gcr.io/distroless/static-debian12:nonroot`.
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 
 COPY --from=builder /broker /broker
