@@ -1,0 +1,25 @@
+# Dependabot hebt die beiden Basis-Images im Dockerfile an. Beide sind dort
+# als `tag@sha256:...` gepinnt; Dependabot aktualisiert Tag und Digest
+# gemeinsam und oeffnet dafuer einen PR. Gemergt wird wie immer von Hand.
+#
+# - gcr.io/distroless/static-debian12:nonroot: der Tag traegt keine Version,
+#   es aendert sich nur der Digest.
+# - golang:<version>-alpine: nur Patch-Versionen (1.26.x). Einen Sprung auf
+#   die naechste Go-Version (1.27) laesst die Regel unten aus, denn dabei
+#   muss die go-Zeile in go.mod mitgezogen werden (siehe Kommentar im
+#   Dockerfile). Das bleibt ein bewusster, eigener PR.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Dockerfile"
+    ignore:
+      - dependency-name: golang
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
