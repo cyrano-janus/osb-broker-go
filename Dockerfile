@@ -1,5 +1,8 @@
 # Build stage
-FROM golang:1.26-alpine AS builder
+# Fest auf Version und Digest: ein schwimmender Tag liefert je nach Zeitpunkt
+# eine andere Toolchain. Beim Heben der go-Zeile in go.mod hier mitziehen
+# (`crane digest golang:<version>-alpine`).
+FROM golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS builder
 
 # Das offizielle golang-Image setzt GOTOOLCHAIN=local und laedt deshalb NIE
 # eine Toolchain nach: verlangt go.mod mehr, als das Image mitbringt, bricht
@@ -7,9 +10,10 @@ FROM golang:1.26-alpine AS builder
 # GOTOOLCHAIN=local)". Genau das ist beim Heben auf 1.26.10 passiert, solange
 # `golang:1.26-alpine` lokal noch auf 1.26.9 stand.
 #
-# Mit `auto` deckt die go-Zeile in go.mod wieder alle drei Bauwege ab - CI,
-# lokaler Bau, Container -, so wie es der Kommentar dort beschreibt. Kostet
-# nichts, wenn das Image ohnehin passt: dann laedt `auto` nichts nach.
+# `auto` bleibt als Absicherung, falls go.mod dem Image vorauslaeuft: so
+# deckt die go-Zeile in go.mod weiter alle drei Bauwege ab - CI, lokaler Bau,
+# Container -, so wie es der Kommentar dort beschreibt. Kostet nichts, wenn
+# das Image passt: dann laedt `auto` nichts nach.
 ENV GOTOOLCHAIN=auto
 
 WORKDIR /app
