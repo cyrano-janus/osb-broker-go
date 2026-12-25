@@ -95,6 +95,37 @@ that go wrong particularly easily:
 - **`offering.id` and the plan IDs are forever.** Cloud Foundry stores them;
   changing them makes existing instances unfindable.
 
+### Procedure: branch, PRs, acceptance
+
+This is how `opensearch-cluster` last entered the catalogue, and how every
+further service enters it:
+
+1. **Check first, then write.** Answer the three questions from step 0 of the
+   how-to against the running operator, plus the named need and the licence
+   according to [ADR 0008](docs/en/adr/0008-depth-over-breadth.md). All of it
+   belongs in the PR description — it is the reason the service may enter the
+   catalogue.
+2. **One branch per service:** `feat/<definition>` from the current `main`, for
+   example `feat/opensearch`. It contains the parts of step 8 of the how-to
+   that concern this repository (definition, chart copy, permissions), plus
+   tests, the CRD excerpt under `internal/definition/testdata/crds/` and the
+   documentation in both languages. Working notes and status logs do not
+   belong in it.
+3. **Two PRs, one per repository.** The service here; the operator
+   installation and `BROKER_DEFINITIONS` in the platform repository
+   (`services/<operator>/`, `versions.env`, permissions). The platform PR refers
+   to this one and is merged after it.
+4. **If the service replaces a rejected definition** from
+   `definitions/unsupported/`, the PR removes it there and corrects the reason
+   in `definitions/unsupported/README.md` and wherever it is quoted — README,
+   `service-definitions.md`, `known-issues.md`, ADR 0008, each in both
+   languages. Otherwise an outdated finding stays behind.
+5. **Acceptance before the merge:** CI green; end to end through Cloud Foundry
+   — provision, bind, access from an app, unbind, deprovision —, the result in
+   the PR description; for services that hold data an explicit decision on
+   `retainOnDeprovision`; an independent review by someone who did not write
+   the branch.
+
 ## A new field in the schema
 
 1. Add the field to the Go type in `internal/definition/definition.go`, with a

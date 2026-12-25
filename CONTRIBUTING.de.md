@@ -95,6 +95,35 @@ Zwei Punkte, die dort besonders leicht schiefgehen:
 - **`offering.id` und die Plan-IDs sind für immer.** Cloud Foundry speichert
   sie; eine Änderung macht bestehende Instanzen unauffindbar.
 
+### Ablauf: Zweig, PRs, Abnahme
+
+So kam zuletzt `opensearch-cluster` in den Katalog, und so kommt jeder weitere
+Dienst hinein:
+
+1. **Erst prüfen, dann schreiben.** Die drei Fragen aus Schritt 0 des How-to am
+   laufenden Operator beantworten, dazu den benannten Bedarf und die Lizenz nach
+   [ADR 0008](docs/de/adr/0008-depth-over-breadth.md). Alles zusammen gehört in
+   die PR-Beschreibung — es ist der Grund, warum der Dienst in den Katalog darf.
+2. **Ein Zweig je Dienst:** `feat/<definition>` vom aktuellen `main`, etwa
+   `feat/opensearch`. Er enthält die Teile aus Schritt 8 des How-to, die dieses
+   Repo betreffen (Definition, Chart-Kopie, Rechte), dazu Tests, den
+   CRD-Ausschnitt unter `internal/definition/testdata/crds/` und die Doku in
+   beiden Sprachen. Arbeitsnotizen und Statusprotokolle gehören nicht hinein.
+3. **Zwei PRs, je Repo einer.** Der Dienst hier; die Installation des Operators
+   und `BROKER_DEFINITIONS` im Repo der Plattform (`services/<operator>/`,
+   `versions.env`, Rechte). Der Plattform-PR verweist auf diesen und wird nach
+   ihm gemergt.
+4. **Ersetzt der Dienst eine aussortierte Definition** aus
+   `definitions/unsupported/`, nimmt der PR sie dort heraus und berichtigt die
+   Begründung in `definitions/unsupported/README.md` und überall, wo sie zitiert
+   wird — README, `service-definitions.md`, `known-issues.md`, ADR 0008, jeweils
+   in beiden Sprachen. Sonst bleibt ein überholter Befund stehen.
+5. **Abnahme vor dem Merge:** CI grün; Ende zu Ende über Cloud Foundry belegt
+   — bestellen, binden, aus einer App zugreifen, lösen, löschen —, das Ergebnis
+   in der PR-Beschreibung; für Dienste mit Daten eine ausdrückliche Entscheidung
+   zu `retainOnDeprovision`; ein unabhängiges Review durch jemanden, der den
+   Zweig nicht geschrieben hat.
+
 ## Ein neues Feld im Schema
 
 1. Feld am Go-Typ in `internal/definition/definition.go` ergänzen, mit JSON-Tag.
