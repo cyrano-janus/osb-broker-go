@@ -93,9 +93,10 @@ spec:
           name: osb-seaweedfs
         reclaimPolicy: {{ .plan.reclaimPolicy }}
         anonymousRead: false
-        # Nur gegen das CRD-Schema geprueft (enforce ist dort die Vorgabe):
-        # ob SeaweedFS einen vollen Bucket fuer Schreibzugriffe sperrt, ist
-        # nicht gemessen und Teil der Abnahme ueber Cloud Foundry.
+        # Abnahme ueber Cloud Foundry: SeaweedFS setzt das Kontingent nicht je
+        # Schreibzugriff durch, sondern nachtraeglich - ein Bucket ueber dem
+        # Kontingent nimmt danach keine Schreibzugriffe mehr an (403
+        # AccessDenied), Lesen und Loeschen gehen weiter. Siehe known-issues.
         quota:
           size: {{ .plan.quota }}
         access:
@@ -120,11 +121,10 @@ spec:
           secretKeyField: secretKey
         reclaimPolicy: {{ .plan.reclaimPolicy }}
 
-  # Am Operator 1.0.48 entstanden Secret und Ready-Condition an sechs
-  # Zugaengen in derselben Sekunde - dort existierte die Identitaet aber schon
-  # vorher, der Broker legt alle drei in einem Zug an; die Reihenfolge belegt
-  # erst der Durchlauf ueber Cloud Foundry. Fehlt das Secret beim Bind noch, scheitert
-  # der Bind mit einer Meldung und laesst sich wiederholen. Der Bucket wird
+  # In der Abnahme ueber Cloud Foundry legte der Broker Identitaet, Bucket
+  # und Zugang in einem Zug an; alle drei wurden Ready, und das Secret lag
+  # beim Bind vor. Fehlt es dennoch einmal, scheitert der Bind mit einer
+  # Meldung und laesst sich wiederholen. Der Bucket wird
   # nicht abgewartet: scheitert er, meldet die Instanz vermutlich trotzdem
   # Erfolg, und erst der Bind scheitert (nicht gemessen, siehe known-issues).
   readiness:

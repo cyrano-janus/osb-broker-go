@@ -113,8 +113,8 @@ Bind ein Secret an" — ein Ticket, kein Broker.
 **Der Rückweg, der hier beschrieben war, ist inzwischen offen:** der
 seaweedfs-operator führt `S3Identity` und `S3Credentials`, und ein
 `S3Credentials` schreibt Access- und Secret-Key selbst in ein Secret, dessen
-Namen die Definition vorgibt. Am Operator 1.0.48 am lebenden Objekt geprüft;
-die Abnahme über Cloud Foundry steht aus.
+Namen die Definition vorgibt. Über Cloud Foundry auf der Entwicklungsplattform
+abgenommen.
 Die Definition liegt jetzt als
 [`definitions/seaweedfs-s3.yaml`](../seaweedfs-s3.yaml) im Katalog — mit einer
 anderen Bauform als hier: kein SeaweedFS je Instanz, sondern ein Bucket je

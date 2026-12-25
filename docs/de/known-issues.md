@@ -47,8 +47,7 @@ Sonst blockiert kein offener Punkt eine Zielplattform.
 **Jeder ausgelieferte Readiness-Pfad ist gegen einen laufenden Operator
 gerechnet.** `cnpg-postgresql`, `cnpg-pgvector` und `rabbitmq-cluster` laufen in
 der Entwicklungsplattform. Der Pfad von `seaweedfs-s3` — die Condition `Ready`
-an `S3Credentials` — ist am Operator 1.0.48 am lebenden Objekt nachgesehen; die
-Abnahme über Cloud Foundry steht aus.
+an `S3Credentials` — ist über Cloud Foundry auf der Entwicklungsplattform abgenommen.
 
 Trifft ein Pfad daneben, meldet `last_operation` den Grund samt der
 Condition-Namen, die der Operator tatsächlich führt, und der Vorgang endet nach
@@ -201,11 +200,20 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
      Bind scheitert an `status.bucketName` (nicht gemessen).
    - **Plan `standard-retain`:** nach `cf delete-service` bleiben Zugang und
      Secret stehen, der Schlüssel gilt also weiter — wie bei CNPG und RabbitMQ.
-   - **Nicht gemessen** (Teil der Abnahme über Cloud Foundry): ob SeaweedFS
-     das Kontingent durchsetzt, was beim Verkleinern unter die Belegung
-     geschieht, ob gleichzeitiges Anlegen von Identität, Bucket und Zugang
-     sauber nachzieht, und ob der Operator seine Finalizer nach einem Update
-     neu setzt. Der Broker schreibt bei einem Update das ganze Objekt neu und
-     entfernt sie dabei; setzt der Operator sie nicht wieder, bliebe beim
-     Löschen der Bucket im SeaweedFS vermutlich zurück. Das ist ein
-     Abnahmekriterium vor dem Merge.
+   - **Das Kontingent greift nachträglich, nicht je Schreibzugriff.** In der
+     Abnahme nahm ein Bucket mit 20Mi noch 36 MB an; keine Minute später
+     wies er jeden weiteren Schreibzugriff mit `403 AccessDenied` ab, Lesen,
+     Auflisten und Löschen gingen weiter. Nach `cf update-service -c
+     '{"quota":"100Mi"}'` war er wieder beschreibbar. Ein Bucket kann sein
+     Kontingent also kurz überschreiten, und die App sieht danach nur
+     `AccessDenied`, keinen Hinweis auf das Kontingent; auch der Status des
+     Buckets nennt die Belegung nicht. Ein verkleinertes Kontingent unter der
+     Belegung ist nicht eigens geprüft, wirkt aber vermutlich ebenso.
+   - **Update und Finalizer:** Der Broker schreibt bei einem Update das ganze
+     Objekt neu. Nach einem `cf update-service` trugen alle drei Objekte ihre
+     Finalizer, und das Löschen räumte den Bucket im SeaweedFS ab — gemessen
+     einmal, nicht unter Last.
+   - **Netz:** Die App erreicht den Filer auf Port 8333; die Plattform muss
+     ihn in den Application Security Groups freigeben.
+   - **Nicht gemessen:** ein Bucket, der scheitert, während der Zugang `Ready`
+     wird.

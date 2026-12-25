@@ -181,7 +181,7 @@ served at runtime under `/openapi.yaml` and
 | `rabbitmq-cluster.yaml` | RabbitMQ cluster operator | verified end to end |
 | `cnpg-pgvector.yaml` | CloudNativePG | verified end to end, down into the database |
 | `opensearch-cluster.yaml` | OpenSearch Kubernetes Operator | plans `dev` and `prod` accepted through Cloud Foundry on the development platform (provision, readiness, bind, HTTPS access, unbind, deprovision); TLS login from a CF app not checked |
-| `seaweedfs-s3.yaml` | seaweedfs-operator | one bucket per instance in a shared SeaweedFS of the platform; secret and readiness checked on the live object with operator 1.0.48, acceptance through Cloud Foundry pending |
+| `seaweedfs-s3.yaml` | seaweedfs-operator | one bucket per instance in a shared SeaweedFS of the platform; accepted through Cloud Foundry on the development platform (provision, bind, write/read from a CF app, separation of instances, quota, update, unbind, deprovision of both plans) |
 
 **Four more sit under `definitions/unsupported/` and are not loaded** — Redis
 and Redpanda because their licence forbids offering the software as a managed

@@ -25,8 +25,7 @@ müssen zusammen vorhanden sein:
    auf „fertig" umspringt.
 
 **Wo das Versprechen „nur YAML" bricht.** Fehlt eines der drei, hilft die beste
-Definition nicht. Ausgeliefert werden fünf; vier davon sind durchgängig
-erprobt:
+Definition nicht. Ausgeliefert werden fünf, alle durchgängig erprobt:
 
 | Definition | Zustand |
 |---|---|
@@ -34,7 +33,7 @@ erprobt:
 | `cnpg-pgvector` | Ende zu Ende verifiziert, die Referenz für mehrteilige Manifeste |
 | `rabbitmq-cluster` | Ende zu Ende verifiziert, die Referenz für die vollständige Form |
 | `opensearch-cluster` | Ende zu Ende über Cloud Foundry auf der Entwicklungsplattform verifiziert (`dev`, `prod`); TLS-Anmeldung aus einer CF-App nicht geprüft; die Referenz für `fromStatus` am eigenen CR |
-| `seaweedfs-s3` | Secret und Readiness am Operator 1.0.48 am lebenden Objekt geprüft, Abnahme über Cloud Foundry steht aus; die Referenz für `fromStatus` an Objekten außerhalb der Instanz |
+| `seaweedfs-s3` | Ende zu Ende über Cloud Foundry auf der Entwicklungsplattform verifiziert (beide Pläne); die Referenz für `fromStatus` an Objekten außerhalb der Instanz |
 
 Vier weitere liegen unter `definitions/unsupported/` und werden nicht geladen.
 Zwei davon scheitern an der Lizenz (Redis, Redpanda untersagen die

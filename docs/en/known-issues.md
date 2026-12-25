@@ -47,8 +47,7 @@ Apart from that, no open point blocks a target platform.
 **Every shipped readiness path is computed against a running operator.**
 `cnpg-postgresql`, `cnpg-pgvector` and `rabbitmq-cluster` run in the development
 platform. The path of `seaweedfs-s3` — the `Ready` condition on
-`S3Credentials` — was looked up on the live object with operator 1.0.48;
-acceptance through Cloud Foundry is pending.
+`S3Credentials` — is accepted through Cloud Foundry on the development platform.
 
 When a path misses, `last_operation` reports the reason together with the
 condition names the operator actually publishes, and the run ends in `failed`
@@ -197,10 +196,19 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
      bind fails on `status.bucketName` (not measured).
    - **Plan `standard-retain`:** after `cf delete-service` the access key and
      its secret stay, so the key remains valid — as with CNPG and RabbitMQ.
-   - **Not measured** (part of the acceptance through Cloud Foundry): whether
-     SeaweedFS enforces the quota, what happens when it is shrunk below usage,
-     whether creating identity, bucket and access key at once settles cleanly,
-     and whether the operator sets its finalizers again after an update. On an
-     update the broker rewrites the whole object and removes them; if the
-     operator does not restore them, deleting would presumably leave the bucket
-     behind in SeaweedFS. This is an acceptance criterion before the merge.
+   - **The quota applies after the fact, not per write.** In the acceptance a
+     bucket with 20Mi still took 36 MB; less than a minute later it refused
+     every further write with `403 AccessDenied`, while reading, listing and
+     deleting kept working. After `cf update-service -c '{"quota":"100Mi"}'` it
+     was writable again. A bucket can therefore briefly exceed its quota, and
+     the app afterwards only sees `AccessDenied`, no hint at the quota; the
+     bucket's status does not show the usage either. A quota shrunk below
+     usage was not checked separately but presumably behaves the same.
+   - **Update and finalizers:** On an update the broker rewrites the whole
+     object. After a `cf update-service` all three objects carried their
+     finalizers, and deleting removed the bucket in SeaweedFS — measured once,
+     not under load.
+   - **Network:** The app reaches the filer on port 8333; the platform must
+     open it in the application security groups.
+   - **Not measured:** a bucket that fails while the access key becomes
+     `Ready`.
