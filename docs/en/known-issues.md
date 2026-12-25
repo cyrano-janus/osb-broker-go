@@ -192,13 +192,15 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
      with IAM, so that identities from `S3Identity` apply. The endpoint in the
      binding is `http://<filer-service>.<namespace>.svc:8333` — cluster-internal
      and without TLS. A standalone S3 gateway does not fit.
-   - **Readiness depends on the access key only.** If the bucket fails, the
-     instance still reports success, and only the bind fails on
-     `status.bucketName`.
+   - **Readiness depends on the access key only.** The bucket is not awaited;
+     if it fails, the instance presumably still reports success, and only the
+     bind fails on `status.bucketName` (not measured).
    - **Plan `standard-retain`:** after `cf delete-service` the access key and
      its secret stay, so the key remains valid — as with CNPG and RabbitMQ.
    - **Not measured** (part of the acceptance through Cloud Foundry): whether
      SeaweedFS enforces the quota, what happens when it is shrunk below usage,
      whether creating identity, bucket and access key at once settles cleanly,
-     and whether an update keeps the operator's finalizers — the broker
-     rewrites the whole object.
+     and whether the operator sets its finalizers again after an update. On an
+     update the broker rewrites the whole object and removes them; if the
+     operator does not restore them, deleting would presumably leave the bucket
+     behind in SeaweedFS. This is an acceptance criterion before the merge.

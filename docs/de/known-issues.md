@@ -196,13 +196,16 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
      IAM, sodass Identitäten aus `S3Identity` gelten. Der Endpunkt im Binding
      ist `http://<filer-service>.<namespace>.svc:8333` — clusterintern und
      ohne TLS. Ein eigenständiges S3-Gateway passt nicht dazu.
-   - **Die Readiness hängt nur am Zugang.** Scheitert der Bucket, meldet die
-     Instanz trotzdem Erfolg, und erst der Bind scheitert an
-     `status.bucketName`.
+   - **Die Readiness hängt nur am Zugang.** Der Bucket wird nicht abgewartet;
+     scheitert er, meldet die Instanz vermutlich trotzdem Erfolg, und erst der
+     Bind scheitert an `status.bucketName` (nicht gemessen).
    - **Plan `standard-retain`:** nach `cf delete-service` bleiben Zugang und
      Secret stehen, der Schlüssel gilt also weiter — wie bei CNPG und RabbitMQ.
    - **Nicht gemessen** (Teil der Abnahme über Cloud Foundry): ob SeaweedFS
      das Kontingent durchsetzt, was beim Verkleinern unter die Belegung
      geschieht, ob gleichzeitiges Anlegen von Identität, Bucket und Zugang
-     sauber nachzieht, und ob ein Update die Finalizer des Operators
-     erhält — der Broker schreibt das ganze Objekt neu.
+     sauber nachzieht, und ob der Operator seine Finalizer nach einem Update
+     neu setzt. Der Broker schreibt bei einem Update das ganze Objekt neu und
+     entfernt sie dabei; setzt der Operator sie nicht wieder, bliebe beim
+     Löschen der Bucket im SeaweedFS vermutlich zurück. Das ist ein
+     Abnahmekriterium vor dem Merge.

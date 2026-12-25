@@ -776,11 +776,11 @@ definitions:
 
         # Am Operator 1.0.48 entstanden Secret und Ready-Condition an sechs
         # Zugaengen in derselben Sekunde - dort existierte die Identitaet aber schon
-        # vorher, der Broker legt alle drei in einem Zug an; die Reihenfolge belegt erst der
-        # Durchlauf ueber Cloud Foundry. Fehlt das Secret beim Bind noch, scheitert
+        # vorher, der Broker legt alle drei in einem Zug an; die Reihenfolge belegt
+        # erst der Durchlauf ueber Cloud Foundry. Fehlt das Secret beim Bind noch, scheitert
         # der Bind mit einer Meldung und laesst sich wiederholen. Der Bucket wird
-        # nicht abgewartet: scheitert er, meldet die Instanz trotzdem Erfolg, und
-        # erst der Bind scheitert an status.bucketName (siehe known-issues).
+        # nicht abgewartet: scheitert er, meldet die Instanz vermutlich trotzdem
+        # Erfolg, und erst der Bind scheitert (nicht gemessen, siehe known-issues).
         readiness:
           statusJSONPath: 'status.conditions.#(type=="Ready").status'
           expectedValue: "True"
