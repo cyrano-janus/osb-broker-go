@@ -185,10 +185,16 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
    - **Eigene Zusatzschlüssel:** Über die IAM-Schnittstelle auf Port 8333
      kann eine App mit ihrem Schlüssel weitere Schlüssel für die eigene
      Identität anlegen, auflisten und löschen. Für eine fremde Identität
-     wurde das abgewiesen (403). Ein so angelegter Schlüssel überlebt den
-     Unbind und wird erst mit dem Löschen der Instanz ungültig — gemessen in
-     der Abnahme. Ob sich das sperren lässt, ohne den Operator zu behindern
-     (`-s3.iam.readOnly`), ist nicht geprüft.
+     wurde das abgewiesen (403), ebenso jede Rechteänderung an der eigenen
+     (`PutUserPolicy`, `CreatePolicy`, `AttachUserPolicy`, `UpdateUser`,
+     `CreateUser`, `ListUsers`); lesen darf sie nur sich selbst (`GetUser`).
+     Ein Zusatzschlüssel hat also dieselben Rechte wie der Instanzschlüssel.
+     Er überlebt den Unbind und wurde im Plan `standard` mit dem Löschen der
+     Instanz ungültig; im Plan `standard-retain` bleibt die Identität stehen
+     und mit ihr vermutlich der Schlüssel (nicht gemessen). Die Plattform
+     sieht solche Schlüssel nicht (kein Objekt, kein Secret); eine spätere
+     Rotation oder Zugänge je Binding müssten das schließen, etwa über
+     `-s3.iam.readOnly` — nicht geprüft.
    - **Trennung gemessen:** Mit dem Schlüssel einer Instanz wurden Auflisten,
      Lesen und Schreiben im Bucket einer anderen abgewiesen (403), ebenso
      anonymer Zugriff.

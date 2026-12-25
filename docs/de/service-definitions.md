@@ -33,7 +33,7 @@ Definition nicht. Ausgeliefert werden fünf, alle durchgängig erprobt:
 | `cnpg-pgvector` | Ende zu Ende verifiziert, die Referenz für mehrteilige Manifeste |
 | `rabbitmq-cluster` | Ende zu Ende verifiziert, die Referenz für die vollständige Form |
 | `opensearch-cluster` | Ende zu Ende über Cloud Foundry auf der Entwicklungsplattform verifiziert (`dev`, `prod`); TLS-Anmeldung aus einer CF-App nicht geprüft; die Referenz für `fromStatus` am eigenen CR |
-| `seaweedfs-s3` | Ende zu Ende über Cloud Foundry auf der Entwicklungsplattform verifiziert (beide Pläne, zwei Durchläufe mit je zwei Instanzen); die Referenz für `fromStatus` an Objekten außerhalb der Instanz |
+| `seaweedfs-s3` | Ende zu Ende über Cloud Foundry auf der Entwicklungsplattform verifiziert (drei Durchläufe; `standard-retain` im ersten); die Referenz für `fromStatus` an Objekten außerhalb der Instanz |
 
 Vier weitere liegen unter `definitions/unsupported/` und werden nicht geladen.
 Zwei davon scheitern an der Lizenz (Redis, Redpanda untersagen die

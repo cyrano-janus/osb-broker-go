@@ -35,7 +35,7 @@ proven end to end:
 | `rabbitmq-cluster` | verified end to end, the reference for the complete shape |
 | `cnpg-pgvector` | verified end to end, the reference for multi-document manifests |
 | `opensearch-cluster` | verified end to end through Cloud Foundry on the development platform (`dev`, `prod`); TLS login from a CF app not checked; the reference for `fromStatus` on the own CR |
-| `seaweedfs-s3` | verified end to end through Cloud Foundry on the development platform (both plans, two runs with two instances each); the reference for `fromStatus` on objects outside the instance |
+| `seaweedfs-s3` | verified end to end through Cloud Foundry on the development platform (three runs; `standard-retain` in the first); the reference for `fromStatus` on objects outside the instance |
 
 Four more sit under `definitions/unsupported/` and are not loaded. Two fail on
 their licence (Redis and Redpanda forbid offering the software as a managed

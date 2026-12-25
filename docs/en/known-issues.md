@@ -182,10 +182,16 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
      it — as with RabbitMQ and OpenSearch.
    - **Additional own keys:** Through the IAM interface on port 8333 an app
      can use its key to create, list and delete further keys for its own
-     identity. For another identity this was refused (403). A key created
-     this way survives the unbind and only becomes invalid when the instance
-     is deleted — measured in the acceptance. Whether this can be blocked
-     without hindering the operator (`-s3.iam.readOnly`) is not checked.
+     identity. For another identity this was refused (403), and so was every
+     change of rights on its own (`PutUserPolicy`, `CreatePolicy`,
+     `AttachUserPolicy`, `UpdateUser`, `CreateUser`, `ListUsers`); it may only
+     read itself (`GetUser`). An additional key therefore has the same rights
+     as the instance key. It survives the unbind and became invalid with the
+     deletion of the instance in plan `standard`; in plan `standard-retain` the
+     identity stays and presumably the key with it (not measured). The
+     platform does not see such keys (no object, no secret); a later rotation
+     or keys per binding would have to close this, for instance through
+     `-s3.iam.readOnly` — not checked.
    - **Separation measured:** With the key of one instance, listing, reading
      and writing in the bucket of another were refused (403), and so was
      anonymous access.
