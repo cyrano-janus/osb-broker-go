@@ -182,6 +182,16 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
    Instanz-Namespace bereitstellt. Die Grenzen:
    - Ein Zugang je Instanz, nicht je Binding. Ein Unbind entzieht ihn nicht —
      wie bei RabbitMQ und OpenSearch.
+   - **Eigene Zusatzschlüssel:** Über die IAM-Schnittstelle auf Port 8333
+     kann eine App mit ihrem Schlüssel weitere Schlüssel für die eigene
+     Identität anlegen, auflisten und löschen. Für eine fremde Identität
+     wurde das abgewiesen (403). Ein so angelegter Schlüssel überlebt den
+     Unbind und wird erst mit dem Löschen der Instanz ungültig — gemessen in
+     der Abnahme. Ob sich das sperren lässt, ohne den Operator zu behindern
+     (`-s3.iam.readOnly`), ist nicht geprüft.
+   - **Trennung gemessen:** Mit dem Schlüssel einer Instanz wurden Auflisten,
+     Lesen und Schreiben im Bucket einer anderen abgewiesen (403), ebenso
+     anonymer Zugriff.
    - Die Instanzen teilen Platte und Rechenzeit; getrennt sind sie über
      Identität, Bucket-Rechte und Kontingent.
    - Werden Instanzen je Space in eigene Namespaces gelegt
@@ -200,15 +210,17 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
      Bind scheitert an `status.bucketName` (nicht gemessen).
    - **Plan `standard-retain`:** nach `cf delete-service` bleiben Zugang und
      Secret stehen, der Schlüssel gilt also weiter — wie bei CNPG und RabbitMQ.
-   - **Das Kontingent greift nachträglich, nicht je Schreibzugriff.** In der
-     Abnahme nahm ein Bucket mit 20Mi noch 36 MB an; keine Minute später
-     wies er jeden weiteren Schreibzugriff mit `403 AccessDenied` ab, Lesen,
-     Auflisten und Löschen gingen weiter. Nach `cf update-service -c
-     '{"quota":"100Mi"}'` war er wieder beschreibbar. Ein Bucket kann sein
-     Kontingent also kurz überschreiten, und die App sieht danach nur
-     `AccessDenied`, keinen Hinweis auf das Kontingent; auch der Status des
-     Buckets nennt die Belegung nicht. Ein verkleinertes Kontingent unter der
-     Belegung ist nicht eigens geprüft, wirkt aber vermutlich ebenso.
+   - **Das Kontingent griff nachträglich, nicht je Schreibzugriff** (ein
+     Bucket, einmal gemessen). Ein Bucket mit 20Mi nahm noch 36 MB an; beim
+     nächsten Lauf kurz darauf wies er jeden Schreibzugriff mit
+     `403 AccessDenied` ab, Lesen, Auflisten und Löschen gingen weiter. Nach
+     `cf update-service -c '{"quota":"100Mi"}'` war er wieder beschreibbar.
+     Die App sieht nur `AccessDenied`, keinen Hinweis auf das Kontingent. Die
+     Belegung steht verzögert im Status des Bucket-Objekts
+     (`status.usage`), das nur die Plattform sieht. Ein verkleinertes
+     Kontingent unter der Belegung ist nicht eigens geprüft.
+   - **Kapazität:** Nichts begrenzt die Summe der Kontingente im gemeinsamen
+     SeaweedFS; die Plattform muss dessen Platte danach bemessen.
    - **Update und Finalizer:** Der Broker schreibt bei einem Update das ganze
      Objekt neu. Nach einem `cf update-service` trugen alle drei Objekte ihre
      Finalizer, und das Löschen räumte den Bucket im SeaweedFS ab — gemessen

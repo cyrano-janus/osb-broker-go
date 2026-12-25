@@ -180,6 +180,15 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
    `osb-seaweedfs` in the instance namespace. The limits:
    - One access key per instance, not per binding. An unbind does not revoke
      it — as with RabbitMQ and OpenSearch.
+   - **Additional own keys:** Through the IAM interface on port 8333 an app
+     can use its key to create, list and delete further keys for its own
+     identity. For another identity this was refused (403). A key created
+     this way survives the unbind and only becomes invalid when the instance
+     is deleted — measured in the acceptance. Whether this can be blocked
+     without hindering the operator (`-s3.iam.readOnly`) is not checked.
+   - **Separation measured:** With the key of one instance, listing, reading
+     and writing in the bucket of another were refused (403), and so was
+     anonymous access.
    - Instances share disk and compute; they are separated by identity, bucket
      permissions and quota.
    - If instances are placed in a namespace per space
@@ -196,14 +205,16 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
      bind fails on `status.bucketName` (not measured).
    - **Plan `standard-retain`:** after `cf delete-service` the access key and
      its secret stay, so the key remains valid — as with CNPG and RabbitMQ.
-   - **The quota applies after the fact, not per write.** In the acceptance a
-     bucket with 20Mi still took 36 MB; less than a minute later it refused
-     every further write with `403 AccessDenied`, while reading, listing and
-     deleting kept working. After `cf update-service -c '{"quota":"100Mi"}'` it
-     was writable again. A bucket can therefore briefly exceed its quota, and
-     the app afterwards only sees `AccessDenied`, no hint at the quota; the
-     bucket's status does not show the usage either. A quota shrunk below
-     usage was not checked separately but presumably behaves the same.
+   - **The quota applied after the fact, not per write** (one bucket,
+     measured once). A bucket with 20Mi still took 36 MB; on the next run
+     shortly afterwards it refused every write with `403 AccessDenied`, while
+     reading, listing and deleting kept working. After `cf update-service -c
+     '{"quota":"100Mi"}'` it was writable again. The app only sees
+     `AccessDenied`, no hint at the quota. The usage appears with a delay in
+     the status of the bucket object (`status.usage`), which only the
+     platform sees. A quota shrunk below usage was not checked separately.
+   - **Capacity:** Nothing limits the sum of the quotas in the shared
+     SeaweedFS; the platform has to size its disk accordingly.
    - **Update and finalizers:** On an update the broker rewrites the whole
      object. After a `cf update-service` all three objects carried their
      finalizers, and deleting removed the bucket in SeaweedFS — measured once,

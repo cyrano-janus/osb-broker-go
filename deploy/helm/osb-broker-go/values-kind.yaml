@@ -747,10 +747,10 @@ definitions:
                 name: osb-seaweedfs
               reclaimPolicy: {{ .plan.reclaimPolicy }}
               anonymousRead: false
-              # Abnahme ueber Cloud Foundry: SeaweedFS setzt das Kontingent nicht je
-              # Schreibzugriff durch, sondern nachtraeglich - ein Bucket ueber dem
-              # Kontingent nimmt danach keine Schreibzugriffe mehr an (403
-              # AccessDenied), Lesen und Loeschen gehen weiter. Siehe known-issues.
+              # In der Abnahme ueber Cloud Foundry (ein Bucket, einmal gemessen) griff
+              # das Kontingent nachtraeglich, nicht je Schreibzugriff: der Bucket
+              # nahm mehr an und wies danach Schreibzugriffe mit 403 AccessDenied
+              # ab, Lesen und Loeschen gingen weiter. Siehe known-issues.
               quota:
                 size: {{ .plan.quota }}
               access:

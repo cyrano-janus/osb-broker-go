@@ -10,9 +10,9 @@ Ein gehärteter Prozess macht Kubernetes-Operatoren über die
 Open-Service-Broker-API verfügbar. Ein neuer Service ist eine YAML-Datei, kein
 neuer Broker: kein Code je Service, keine externe Datenbank.
 
-**Angeboten werden vier Dienste** — PostgreSQL, PostgreSQL mit pgvector,
-RabbitMQ und OpenSearch —, alle Ende zu Ende gegen einen laufenden Operator
-belegt. Der Katalog wächst entlang eines benannten Bedarfs, nicht
+**Angeboten werden fünf Dienste** — PostgreSQL, PostgreSQL mit pgvector,
+RabbitMQ, OpenSearch und S3 über SeaweedFS —, alle Ende zu Ende gegen einen
+laufenden Operator belegt. Der Katalog wächst entlang eines benannten Bedarfs, nicht
 entlang des Möglichen: ein Dienst kommt hinzu, wenn ihn eine konkrete Last
 verlangt **und** sein Operator das Dreier-Muster erfüllt. Warum das so ist,
 steht in [ADR 0008](docs/de/adr/0008-depth-over-breadth.md).

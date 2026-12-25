@@ -10,8 +10,9 @@ One hardened process exposes Kubernetes operators through the Open Service
 Broker API. A new service is a YAML file, not a new broker: no code per
 service, no external database.
 
-**Four services are offered** — PostgreSQL, PostgreSQL with pgvector, RabbitMQ
-and OpenSearch — all of them proven end to end against a running operator. The
+**Five services are offered** — PostgreSQL, PostgreSQL with pgvector, RabbitMQ,
+OpenSearch and S3 through SeaweedFS — all of them proven end to end against a
+running operator. The
 catalogue grows along a named demand, not along what is possible: a service is
 added when a concrete workload asks for it **and** its operator satisfies the
 three-part pattern. Why that is so is in
