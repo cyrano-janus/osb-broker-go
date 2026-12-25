@@ -28,6 +28,11 @@ decision. Since then OpenSearch has been added along a named demand, and all
 four offerings are proven end to end. The current catalogue is in the
 [README](../../../README.md).*
 
+*Addendum (December 2026): `seaweedfs-s3` has returned. The demand is named —
+an app on the development platform keeps its data in S3 —, and question 3 is
+now answered with yes: the seaweedfs-operator creates the secret itself through
+`S3Credentials`. Licence: Apache 2.0.*
+
 That yields an insight about the promise "a new service is a YAML file": it is
 true and still not something the broker can deliver on its own. The file is
 written quickly — whether it becomes an offerable service is decided by licence

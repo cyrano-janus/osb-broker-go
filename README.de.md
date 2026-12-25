@@ -182,12 +182,13 @@ zur Laufzeit unter `/openapi.yaml` und
 | `cnpg-pgvector.yaml` | CloudNativePG | Ende zu Ende verifiziert, bis in die Datenbank |
 | `rabbitmq-cluster.yaml` | RabbitMQ Cluster Operator | Ende zu Ende verifiziert |
 | `opensearch-cluster.yaml` | OpenSearch Kubernetes Operator | Pläne `dev` und `prod` über Cloud Foundry auf der Entwicklungsplattform abgenommen (Provision, Readiness, Bind, Zugang per HTTPS, Unbind, Deprovision); TLS-Anmeldung aus einer CF-App nicht geprüft |
+| `seaweedfs-s3.yaml` | seaweedfs-operator | ein Bucket je Instanz in einem gemeinsamen SeaweedFS der Plattform; Secret und Readiness am Operator 1.0.48 am lebenden Objekt geprüft, Abnahme über Cloud Foundry steht aus |
 
-**Fünf weitere liegen unter `definitions/unsupported/` und werden nicht
+**Vier weitere liegen unter `definitions/unsupported/` und werden nicht
 geladen** — Redis und Redpanda, weil ihre Lizenz die Bereitstellung als managed
 Service untersagt, MinIO, weil es AGPLv3 und seit Ende 2025 unmaintained ist,
-Valkey und SeaweedFS, weil ihr Operator kein Credentials-Secret anlegt und ein
-Bind damit einen Handgriff des Betreibers bräuchte. Die Begründung je
+Valkey, weil sein Operator kein Credentials-Secret anlegt und ein Bind damit
+einen Handgriff des Betreibers bräuchte. Die Begründung je
 Fall steht in
 [definitions/unsupported/README.md](definitions/unsupported/README.md); was
 einen Operator brauchbar macht, in

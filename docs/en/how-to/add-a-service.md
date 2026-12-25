@@ -23,8 +23,10 @@ with yes:
    on a running object, see step 2.
 3. **Is there a status field for readiness?** Likewise.
 
-**Four of the seven shipped definitions fail question 2.** Skipping this step
-means writing a definition that provisions and then cannot bind.
+**Question 2 is the one definitions fail most often** — Valkey and MinIO under
+`definitions/unsupported/`, SeaweedFS until its operator brought `S3Credentials`.
+Skipping this step means writing a definition that provisions and then cannot
+bind.
 
 ## Step 1: install the operator
 

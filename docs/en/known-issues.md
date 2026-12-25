@@ -46,9 +46,9 @@ Apart from that, no open point blocks a target platform.
 
 **Every shipped readiness path is computed against a running operator.**
 `cnpg-postgresql`, `cnpg-pgvector` and `rabbitmq-cluster` run in the development
-platform. The only path checked against a CRD schema alone belonged to
-`seaweedfs-s3` — and that definition sits under `definitions/unsupported/`, for
-a different and heavier reason: its operator creates no credentials secret.
+platform. The path of `seaweedfs-s3` — the `Ready` condition on
+`S3Credentials` — was looked up on the live object with operator 1.0.48;
+acceptance through Cloud Foundry is pending.
 
 When a path misses, `last_operation` reports the reason together with the
 condition names the operator actually publishes, and the run ends in `failed`
@@ -175,8 +175,16 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
    instance its deletion guard. No shipped definition sets `planUpdateable`,
    because no transition is proven against a running operator; until then the
    change stays `422`.
-3. **An object store in the catalogue** — there is none. `seaweedfs-s3` is
-   sorted out because its operator creates no credentials secret; Rook (CNCF
-   Graduated) could, but brings a Ceph cluster with it. An open gap, not an open
-   task: it closes when a concrete demand calls for it
-   ([ADR 0008](adr/0008-depth-over-breadth.md)).
+3. **Object storage: one shared SeaweedFS, not one per instance.**
+   `seaweedfs-s3` creates an identity, a bucket with a quota and an access key
+   per instance in a SeaweedFS that the platform provides under the name
+   `osb-seaweedfs` in the instance namespace. The limits:
+   - One access key per instance, not per binding. An unbind does not revoke
+     it — as with RabbitMQ and OpenSearch.
+   - Instances share disk and compute; they are separated by identity, bucket
+     permissions and quota.
+   - If instances are placed in a namespace per space
+     ([ADR 0010](adr/0010-instance-namespace.md)), each of those needs its own
+     `osb-seaweedfs`; a reference across namespaces is not checked.
+   - One SeaweedFS per instance would separate more strongly, but costs several
+     pods and a disk per instance; it is not offered.

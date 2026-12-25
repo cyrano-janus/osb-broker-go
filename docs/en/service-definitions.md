@@ -26,7 +26,7 @@ must be present together:
    "being created" to "done".
 
 **Where the "just YAML" promise breaks.** If one of the three is missing, the
-best definition does not help. Four definitions are shipped, all of them
+best definition does not help. Five definitions are shipped; four of them are
 proven end to end:
 
 | Definition | State |
@@ -35,12 +35,13 @@ proven end to end:
 | `rabbitmq-cluster` | verified end to end, the reference for the complete shape |
 | `cnpg-pgvector` | verified end to end, the reference for multi-document manifests |
 | `opensearch-cluster` | verified end to end through Cloud Foundry on the development platform (`dev`, `prod`); TLS login from a CF app not checked; the reference for `fromStatus` on the own CR |
+| `seaweedfs-s3` | secret and readiness checked on the live object with operator 1.0.48, acceptance through Cloud Foundry pending; the reference for `fromStatus` on objects outside the instance |
 
-Five more sit under `definitions/unsupported/` and are not loaded. Two fail on
+Four more sit under `definitions/unsupported/` and are not loaded. Two fail on
 their licence (Redis and Redpanda forbid offering the software as a managed
-service), one on an abandoned project (MinIO), and **two because their operator
-creates no credential secret** (Valkey, SeaweedFS). The third criterion trips
-more candidates than licensing does.
+service), one on an abandoned project (MinIO), and **one because its operator
+creates no credential secret** (Valkey). SeaweedFS sat there for the same reason
+until its operator started creating the secret itself through `S3Credentials`.
 
 That is not a weakness of the definitions but of the operators and their
 licences — and the reason the question about the three-part pattern comes
