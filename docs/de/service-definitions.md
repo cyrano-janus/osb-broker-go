@@ -25,7 +25,7 @@ müssen zusammen vorhanden sein:
    auf „fertig" umspringt.
 
 **Wo das Versprechen „nur YAML" bricht.** Fehlt eines der drei, hilft die beste
-Definition nicht. Ausgeliefert werden vier, alle durchgängig erprobt:
+Definition nicht. Ausgeliefert werden fünf, alle durchgängig erprobt:
 
 | Definition | Zustand |
 |---|---|
@@ -33,12 +33,14 @@ Definition nicht. Ausgeliefert werden vier, alle durchgängig erprobt:
 | `cnpg-pgvector` | Ende zu Ende verifiziert, die Referenz für mehrteilige Manifeste |
 | `rabbitmq-cluster` | Ende zu Ende verifiziert, die Referenz für die vollständige Form |
 | `opensearch-cluster` | Ende zu Ende über Cloud Foundry auf der Entwicklungsplattform verifiziert (`dev`, `prod`); TLS-Anmeldung aus einer CF-App nicht geprüft; die Referenz für `fromStatus` am eigenen CR |
+| `seaweedfs-s3` | Ende zu Ende über Cloud Foundry auf der Entwicklungsplattform verifiziert (drei Durchläufe; `standard-retain` im ersten); die Referenz für `fromStatus` an Objekten außerhalb der Instanz |
 
-Fünf weitere liegen unter `definitions/unsupported/` und werden nicht geladen.
+Vier weitere liegen unter `definitions/unsupported/` und werden nicht geladen.
 Zwei davon scheitern an der Lizenz (Redis, Redpanda untersagen die
 Bereitstellung als managed Service), eines am aufgegebenen Projekt (MinIO), und
-**zwei daran, dass ihr Operator kein Credential-Secret erzeugt** (Valkey,
-SeaweedFS). Das dritte Kriterium fällt damit häufiger als die Lizenz.
+**eines daran, dass sein Operator kein Credential-Secret erzeugt** (Valkey).
+SeaweedFS lag aus demselben Grund dort, bis sein Operator mit `S3Credentials`
+das Secret selbst anlegte.
 
 Das ist keine Schwäche der Definitionen, sondern der Operatoren und ihrer
 Lizenzen — und der Grund, warum die Frage nach dem Dreier-Muster **vor** dem

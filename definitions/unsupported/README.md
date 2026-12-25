@@ -5,18 +5,20 @@ Unterverzeichnisse. Die Dateien bleiben, weil sie Arbeit und einen Befund
 tragen — ausgeliefert werden sie nicht, weil sie nachweislich nicht
 funktionieren würden.
 
-**Der Katalog führt damit drei Angebote:** `cnpg-postgresql`, `cnpg-pgvector`
-und `rabbitmq-cluster`. Das ist wenig, aber jedes davon ist rechtssicher
-bestellbar und Ende zu Ende belegt. Ein Eintrag, den ein Betreiber nicht
+**Der Katalog führt damit fünf Angebote:** `cnpg-postgresql`, `cnpg-pgvector`,
+`rabbitmq-cluster`, `opensearch-cluster` und `seaweedfs-s3`. Das ist wenig, aber
+jedes davon ist rechtssicher bestellbar; welche Ende zu Ende belegt sind, steht
+im [README](../../README.de.md). Ein Eintrag, den ein Betreiber nicht
 anbieten darf oder der beim ersten Bind stehenbleibt, ist schlechter als keiner.
 
-**Drei Lücken bleiben bewusst offen:** ein **In-Memory-Cache** — die CNCF führt
-kein Cache-Projekt, und die beiden naheliegenden Kandidaten scheitern unten —,
-**Streaming**, und **Objektspeicher**. Für Streaming gäbe es mit Strimzi
+**Zwei Lücken bleiben bewusst offen:** ein **In-Memory-Cache** — die CNCF führt
+kein Cache-Projekt, und die beiden naheliegenden Kandidaten scheitern unten —
+und **Streaming**. Für Streaming gäbe es mit Strimzi
 (Apache 2.0, CNCF Incubating) einen sauberen Ersatz; er steht auf der Roadmap.
 
-**Das Muster, das hier dreimal auftritt:** der Operator erzeugt kein
-Credentials-Secret. Valkey, SeaweedFS und MinIO scheitern alle daran, und es ist
+**Das Muster, das hier zweimal auftritt:** der Operator erzeugt kein
+Credentials-Secret. Valkey und MinIO scheitern beide daran — SeaweedFS tat es,
+bis sein Operator `S3Credentials` mitbrachte (siehe unten) —, und es ist
 das dritte der drei Kriterien für einen neuen Dienst. Es ist auch das am
 leichtesten zu übersehende: eine Definition mit einer Konvention wie „der
 Betreiber legt vorher ein Secret an" sieht vollständig aus und ist es nicht.
@@ -96,37 +98,28 @@ entfallen — und der erste entfällt nicht durch Code.
 **Sie wird deshalb nicht auf Vorrat gebaut.** Von den Diensten, die in Frage
 kommen, hat kein einziger dieses Problem: Valkey scheitert am Bind, Strimzi am
 Provisionieren in einen bestehenden Cluster, cass-operator führt Conditions.
-Der einzige offene Fall ist `seaweedfs-s3` — dessen Readiness ist nur gegen das
-CRD-Schema geprüft. Schreibt sein Operator kein `Ready`, hat `readiness.from:`
-einen benannten Nutzer, und
-[ADR 0008](../../docs/de/adr/0008-depth-over-breadth.md) trägt sie. Bis dahin
-ist sie eine Lösung ohne Aufgabe.
+`seaweedfs-s3` war der letzte offene Fall; sein Zugang (`S3Credentials`) führt
+die Condition `Ready`, am Operator 1.0.48 am lebenden Objekt nachgesehen. Damit
+hat `readiness.from:` keinen benannten Nutzer und bleibt nach
+[ADR 0008](../../docs/de/adr/0008-depth-over-breadth.md) ungebaut.
 
-## `seaweedfs-s3.yaml`
+## `seaweedfs-s3.yaml` — wieder ausgeliefert
 
-**Der Operator legt kein Credentials-Secret an.** Das S3-Gateway liest seine
-Identitäten aus einem `configSecret` (`seaweedfs_s3_config.json`), und der
-`seaweedfs-operator` erzeugt es nicht. Die Definition trug deshalb die
-Konvention „ein Platform-Admin legt vor dem ersten Bind ein Secret unter
-`<name>-seaweed` an" — das ist kein Broker, das ist ein Ticket. Damit scheitert
-sie am **dritten Kriterium**, genau wie [Valkey](#valkey-clusteryaml).
+**Aussortiert war die Definition, weil ihr Operator kein Credentials-Secret
+anlegte.** Das S3-Gateway liest seine Identitäten aus einem `configSecret`,
+und die Definition trug die Konvention „ein Platform-Admin legt vor dem ersten
+Bind ein Secret an" — ein Ticket, kein Broker.
 
-**Das stand die ganze Zeit in der Datei.** Es fiel nicht auf, weil die Debatte
-um sie sich um etwas anderes drehte: ihr Readiness-Pfad
-`status.conditions.#(type=="Ready").status` ist nur gegen das CRD-Schema
-geprüft, nie gegen einen laufenden Operator. Das ist der schwächere Einwand —
-ein Schema sagt, was möglich ist, nicht was der Operator tut, aber es ließe sich
-durch einen Lauf klären. Die fehlende Secret-Erzeugung nicht.
-
-**Was der Rückweg bräuchte:** einen Operator, der die S3-Zugangsdaten je Instanz
-selbst erzeugt und im Status nennt — der Duck-Type der CNCF Service Binding
-Specification, den der RabbitMQ-Operator vormacht. Die CRDs `S3Credentials` und
-`S3Identities` gibt es; ob sich daraus je Instanz ein Secret ableiten lässt, das
-der Broker nur noch durchreicht, ist die Frage, an der ein Wiedereinstieg hängt.
-
-**Der Katalog hat damit keinen Objektspeicher mehr.** Das ist eine Feststellung,
-keine offene Aufgabe: Rook (CNCF Graduated) funktioniert, bringt aber einen
-Ceph-Cluster mit, und der ist für diesen Bedarf schwer.
+**Der Rückweg, der hier beschrieben war, ist inzwischen offen:** der
+seaweedfs-operator führt `S3Identity` und `S3Credentials`, und ein
+`S3Credentials` schreibt Access- und Secret-Key selbst in ein Secret, dessen
+Namen die Definition vorgibt. Über Cloud Foundry auf der Entwicklungsplattform
+abgenommen.
+Die Definition liegt jetzt als
+[`definitions/seaweedfs-s3.yaml`](../seaweedfs-s3.yaml) im Katalog — mit einer
+anderen Bauform als hier: kein SeaweedFS je Instanz, sondern ein Bucket je
+Instanz in einem gemeinsamen SeaweedFS der Plattform. Die Grenzen stehen in
+[known-issues](../../docs/de/known-issues.md).
 
 ## `valkey-cluster.yaml`
 
@@ -197,9 +190,8 @@ Technisch war die Definition zuletzt in Ordnung: ihr Readiness-Pfad ist von
 `conditions` auf `status.currentState == Initialized` korrigiert, weil der
 `Tenant` gar keine Conditions führt.
 
-**Ersatz:** `seaweedfs-s3` (Apache 2.0) füllt den S3-Platz bereits und wird
-ausgeliefert — allerdings bisher nur gegen das CRD-Schema geprüft, nicht gegen
-einen laufenden Operator. Der schwerere, aber reifere Weg wäre
+**Ersatz:** `seaweedfs-s3` (Apache 2.0) füllt den S3-Platz: ein Bucket je
+Instanz in einem gemeinsamen SeaweedFS (siehe oben). Der schwerere, aber reifere Weg wäre
 [Rook](https://rook.io) (Apache 2.0, CNCF Graduated): ein
 `CephObjectStoreUser` schreibt Access- und Secret-Key in ein Secret. Ein
 Ceph-Cluster ist dafür deutlich teurer.

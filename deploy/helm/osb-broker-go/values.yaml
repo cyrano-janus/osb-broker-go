@@ -167,6 +167,15 @@ rbac:
     - group: opensearch.org
       resources: [opensearchclusters]
       verbs: [create, get, list, update, delete]
+    - group: seaweed.seaweedfs.com
+      # seaweedfs-s3 legt je Instanz Identitaet, Bucket und Zugang an. Das
+      # SeaweedFS selbst stellt die Plattform; der Broker liest an ihm beim
+      # Bind nur die Adresse des Filers (spec.bind.fromStatus).
+      resources: [s3identities, buckets, s3credentials]
+      verbs: [create, get, list, update, delete]
+    - group: seaweed.seaweedfs.com
+      resources: [seaweeds]
+      verbs: [get]
   # Erlaubt dem Broker, Namespaces ANZULEGEN. Nur nötig, wenn
   # config.instanceNamespaceCreate an ist. Lesen darf er sie immer — sonst
   # könnte er nicht sagen, welcher Namespace fehlt.

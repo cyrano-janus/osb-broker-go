@@ -10,8 +10,9 @@ One hardened process exposes Kubernetes operators through the Open Service
 Broker API. A new service is a YAML file, not a new broker: no code per
 service, no external database.
 
-**Four services are offered** — PostgreSQL, PostgreSQL with pgvector, RabbitMQ
-and OpenSearch — all of them proven end to end against a running operator. The
+**Five services are offered** — PostgreSQL, PostgreSQL with pgvector, RabbitMQ,
+OpenSearch and S3 through SeaweedFS — all of them proven end to end against
+a running operator. The
 catalogue grows along a named demand, not along what is possible: a service is
 added when a concrete workload asks for it **and** its operator satisfies the
 three-part pattern. Why that is so is in
@@ -181,12 +182,13 @@ served at runtime under `/openapi.yaml` and
 | `rabbitmq-cluster.yaml` | RabbitMQ cluster operator | verified end to end |
 | `cnpg-pgvector.yaml` | CloudNativePG | verified end to end, down into the database |
 | `opensearch-cluster.yaml` | OpenSearch Kubernetes Operator | plans `dev` and `prod` accepted through Cloud Foundry on the development platform (provision, readiness, bind, HTTPS access, unbind, deprovision); TLS login from a CF app not checked |
+| `seaweedfs-s3.yaml` | seaweedfs-operator | one bucket per instance in a shared SeaweedFS of the platform; accepted through Cloud Foundry on the development platform (provision, bind, write/read from a CF app, separation of instances, quota, update, unbind, deprovision of both plans) |
 
-**Five more sit under `definitions/unsupported/` and are not loaded** — Redis
+**Four more sit under `definitions/unsupported/` and are not loaded** — Redis
 and Redpanda because their licence forbids offering the software as a managed
-service, MinIO because it is AGPLv3 and unmaintained since late 2025, Valkey and
-SeaweedFS because their operator creates no credentials secret and a bind would
-therefore need a manual step by the operator. The reasoning per case is
+service, MinIO because it is AGPLv3 and unmaintained since late 2025, Valkey
+because its operator creates no credentials secret and a bind would therefore
+need a manual step by the operator. The reasoning per case is
 in [definitions/unsupported/README.md](definitions/unsupported/README.md); what
 makes an operator usable at all is in
 [service-definitions.md](docs/en/service-definitions.md).

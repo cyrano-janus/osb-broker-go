@@ -1,0 +1,171 @@
+apiVersion: broker.osb.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: seaweedfs-s3
+spec:
+  offering:
+    id: 4f46c433-7195-4a4b-aae3-3d6aa1335ab0
+    name: seaweedfs-s3
+    description: "S3 bucket in a shared SeaweedFS via seaweedfs-operator"
+    bindable: true
+    tags:
+      - s3
+      - objectstorage
+      - seaweedfs
+    metadata:
+      displayName: "SeaweedFS S3"
+      longDescription: >-
+        Ein eigener Bucket mit eigenem Zugang in einem SeaweedFS, das der
+        Betreiber der Plattform fuer alle Instanzen bereitstellt. Spricht die
+        S3-API.
+      providerDisplayName: "SeaweedFS"
+      documentationUrl: "https://github.com/seaweedfs/seaweedfs/wiki/Amazon-S3-API"
+      supportUrl: "https://github.com/seaweedfs/seaweedfs-operator/issues"
+    plans:
+      - id: fea11837-01ef-428c-8b39-9397a7ef9f27
+        name: standard
+        metadata:
+          displayName: "Standard"
+          bullets:
+            - "ein Bucket mit eigenem Zugang"
+            - "1Gi Kontingent, bis 10Gi einstellbar"
+            - "Loeschen entfernt Bucket und Daten"
+        description: "One bucket in the shared SeaweedFS, 1Gi quota. Deleting the service removes the data."
+        params:
+          reclaimPolicy: Delete
+          quota: 1Gi
+        # Was der Benutzer setzen darf:
+        #   cf create-service seaweedfs-s3 standard ... -c '{"quota":"5Gi"}'
+        allowedParameters: [quota]
+        parameterLimits:
+          quota: {max: 10Gi}
+      - id: 0d350154-2f3d-4d2e-a0e0-15d8bdd996cf
+        name: standard-retain
+        metadata:
+          displayName: "Standard, Daten bleiben"
+          bullets:
+            - "ein Bucket mit eigenem Zugang"
+            - "1Gi Kontingent, bis 10Gi einstellbar"
+            - "Loeschen laesst Bucket und Daten stehen"
+        description: "One bucket in the shared SeaweedFS, 1Gi quota. Deleting the service keeps the data."
+        params:
+          reclaimPolicy: Retain
+          quota: 1Gi
+        allowedParameters: [quota]
+        parameterLimits:
+          quota: {max: 10Gi}
+        # Wie beim Produktionsplan von CNPG und RabbitMQ: die Instanz wird
+        # aufgegeben, Bucket, Identitaet und Zugang bleiben stehen und sind
+        # ueber osb.io/retained-instance auffindbar. reclaimPolicy Retain
+        # schuetzt zusaetzlich, falls jemand die Objekte spaeter von Hand
+        # loescht: dann bleibt der Bucket im SeaweedFS.
+        retainOnDeprovision: true
+
+  # Das provisionierte Hauptobjekt ist der Zugang (S3Credentials): an ihm
+  # haengen Readiness und der Name des Secrets. Bucket und Identitaet tragen
+  # denselben Namen. Das SeaweedFS selbst legt die Plattform an - unter dem
+  # festen Namen osb-seaweedfs im Instanz-Namespace (siehe known-issues).
+  provision:
+    apiVersion: seaweed.seaweedfs.com/v1
+    kind: S3Credentials
+    template: |
+      apiVersion: seaweed.seaweedfs.com/v1
+      kind: S3Identity
+      metadata:
+        name: {{ .safeName }}
+        labels:
+          app.kubernetes.io/managed-by: osb-broker-go
+          osb.io/instance-id: {{ .instanceID }}
+      spec:
+        seaweedRef:
+          name: osb-seaweedfs
+        reclaimPolicy: {{ .plan.reclaimPolicy }}
+      ---
+      apiVersion: seaweed.seaweedfs.com/v1
+      kind: Bucket
+      metadata:
+        name: {{ .safeName }}
+        labels:
+          app.kubernetes.io/managed-by: osb-broker-go
+          osb.io/instance-id: {{ .instanceID }}
+      spec:
+        clusterRef:
+          name: osb-seaweedfs
+        reclaimPolicy: {{ .plan.reclaimPolicy }}
+        anonymousRead: false
+        # In der Abnahme ueber Cloud Foundry (ein Bucket, einmal gemessen) griff
+        # das Kontingent nachtraeglich, nicht je Schreibzugriff: der Bucket
+        # nahm mehr an und wies danach Schreibzugriffe mit 403 AccessDenied
+        # ab, Lesen und Loeschen gingen weiter. Siehe known-issues.
+        quota:
+          size: {{ .plan.quota }}
+        access:
+          - user: {{ .safeName }}
+            actions: [Read, Write, List]
+      ---
+      apiVersion: seaweed.seaweedfs.com/v1
+      kind: S3Credentials
+      metadata:
+        name: {{ .safeName }}
+        labels:
+          app.kubernetes.io/managed-by: osb-broker-go
+          osb.io/instance-id: {{ .instanceID }}
+      spec:
+        seaweedRef:
+          name: osb-seaweedfs
+        identityRef:
+          name: {{ .safeName }}
+        secretRef:
+          name: {{ .safeName }}-s3
+          accessKeyField: accessKey
+          secretKeyField: secretKey
+        reclaimPolicy: {{ .plan.reclaimPolicy }}
+
+  # In der Abnahme ueber Cloud Foundry legte der Broker Identitaet, Bucket
+  # und Zugang in einem Zug an; alle drei wurden Ready, und das Secret lag
+  # beim Bind vor. Fehlt es dennoch einmal, scheitert der Bind mit einer
+  # Meldung und laesst sich wiederholen. Der Bucket wird
+  # nicht abgewartet: scheitert er, meldet die Instanz vermutlich trotzdem
+  # Erfolg, und erst der Bind scheitert (nicht gemessen, siehe known-issues).
+  readiness:
+    statusJSONPath: 'status.conditions.#(type=="Ready").status'
+    expectedValue: "True"
+    timeoutSeconds: 300
+
+  bind:
+    # Der Operator legt das Secret an (S3Credentials.spec.secretRef); der
+    # Broker reicht es nur durch. Ein Zugang je Instanz, nicht je Binding:
+    # alle Bindings einer Instanz teilen ihn, ein Unbind entzieht ihn nicht -
+    # wie bei RabbitMQ und OpenSearch.
+    credentialsFromSecret: "{{ .safeName }}-s3"
+
+    type: s3
+    provider: seaweedfs
+
+    fromStatus:
+      - name: bucket
+        apiVersion: seaweed.seaweedfs.com/v1
+        kind: Bucket
+        objectName: "{{ .safeName }}"
+        jsonPath: 'status.bucketName'
+      - name: filer
+        apiVersion: seaweed.seaweedfs.com/v1
+        kind: Seaweed
+        objectName: osb-seaweedfs
+        jsonPath: 'status.filer.service'
+      - name: namespace
+        apiVersion: seaweed.seaweedfs.com/v1
+        kind: Seaweed
+        objectName: osb-seaweedfs
+        jsonPath: 'metadata.namespace'
+
+    mapping:
+      - name: accessKey
+        from: accessKey
+      - name: secretKey
+        from: secretKey
+      - name: bucket
+        value: "{{ .fromStatus.bucket }}"
+      # Das S3-Gateway laeuft im Filer auf Port 8333.
+      - name: endpoint
+        value: "http://{{ .fromStatus.filer }}.{{ .fromStatus.namespace }}.svc:8333"

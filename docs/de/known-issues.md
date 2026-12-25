@@ -46,10 +46,8 @@ Sonst blockiert kein offener Punkt eine Zielplattform.
 
 **Jeder ausgelieferte Readiness-Pfad ist gegen einen laufenden Operator
 gerechnet.** `cnpg-postgresql`, `cnpg-pgvector` und `rabbitmq-cluster` laufen in
-der Entwicklungsplattform. Der einzige Pfad, der nur gegen ein CRD-Schema
-geprüft war, gehörte zu `seaweedfs-s3` — und die Definition liegt unter
-`definitions/unsupported/`, aus einem anderen und schwereren Grund: ihr Operator
-erzeugt kein Credentials-Secret.
+der Entwicklungsplattform. Der Pfad von `seaweedfs-s3` — die Condition `Ready`
+an `S3Credentials` — ist über Cloud Foundry auf der Entwicklungsplattform abgenommen.
 
 Trifft ein Pfad daneben, meldet `last_operation` den Grund samt der
 Condition-Namen, die der Operator tatsächlich führt, und der Vorgang endet nach
@@ -178,8 +176,62 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
    nicht schrumpfen lässt, und die Instanz verlöre ihren Löschschutz. Keine
    ausgelieferte Definition setzt `planUpdateable`, weil kein Übergang gegen
    einen laufenden Operator belegt ist; bis dahin bleibt der Wechsel `422`.
-3. **Ein Objektspeicher im Katalog** — es gibt keinen. `seaweedfs-s3` ist
-   aussortiert, weil sein Operator kein Credentials-Secret erzeugt; Rook (CNCF
-   Graduated) könnte es, bringt aber einen Ceph-Cluster mit. Eine offene Lücke,
-   keine offene Aufgabe: sie schließt sich, wenn eine konkrete Last sie
-   verlangt ([ADR 0008](adr/0008-depth-over-breadth.md)).
+3. **Objektspeicher: ein gemeinsames SeaweedFS, kein eigenes je Instanz.**
+   `seaweedfs-s3` legt je Instanz Identität, Bucket mit Kontingent und Zugang in
+   einem SeaweedFS an, das die Plattform unter dem Namen `osb-seaweedfs` im
+   Instanz-Namespace bereitstellt. Die Grenzen:
+   - Ein Zugang je Instanz, nicht je Binding. Ein Unbind entzieht ihn nicht —
+     wie bei RabbitMQ und OpenSearch.
+   - **Eigene Zusatzschlüssel:** Über die IAM-Schnittstelle auf Port 8333
+     kann eine App mit ihrem Schlüssel weitere Schlüssel für die eigene
+     Identität anlegen, auflisten und löschen. Für eine fremde Identität
+     wurde das abgewiesen (403), ebenso jede Rechteänderung an der eigenen
+     (`PutUserPolicy`, `CreatePolicy`, `AttachUserPolicy`, `UpdateUser`,
+     `CreateUser`, `ListUsers`); lesen darf sie nur sich selbst (`GetUser`).
+     Ein Zusatzschlüssel hat also dieselben Rechte wie der Instanzschlüssel.
+     Er überlebt den Unbind und wurde im Plan `standard` mit dem Löschen der
+     Instanz ungültig; im Plan `standard-retain` bleibt die Identität stehen
+     und mit ihr vermutlich der Schlüssel (nicht gemessen). Die Plattform
+     sieht solche Schlüssel nicht (kein Objekt, kein Secret); eine spätere
+     Rotation oder Zugänge je Binding müssten das schließen, etwa über
+     `-s3.iam.readOnly` — nicht geprüft.
+   - **Trennung gemessen:** Mit dem Schlüssel einer Instanz wurden Auflisten,
+     Lesen und Schreiben im Bucket einer anderen abgewiesen (403), ebenso
+     anonymer Zugriff.
+   - Die Instanzen teilen Platte und Rechenzeit; getrennt sind sie über
+     Identität, Bucket-Rechte und Kontingent.
+   - Werden Instanzen je Space in eigene Namespaces gelegt
+     ([ADR 0010](adr/0010-instance-namespace.md)), braucht jeder davon ein
+     eigenes `osb-seaweedfs`; ein Verweis über Namespace-Grenzen ist nicht
+     geprüft.
+   - Ein SeaweedFS je Instanz wäre die stärkere Trennung, aber je Instanz
+     mehrere Pods und eine Platte; sie steht auf der Roadmap, angeboten ist
+     sie nicht.
+   - **Was die Plattform liefern muss:** S3 im Filer (`spec.filer.s3`), mit
+     IAM, sodass Identitäten aus `S3Identity` gelten. Der Endpunkt im Binding
+     ist `http://<filer-service>.<namespace>.svc:8333` — clusterintern und
+     ohne TLS. Ein eigenständiges S3-Gateway passt nicht dazu.
+   - **Die Readiness hängt nur am Zugang.** Der Bucket wird nicht abgewartet;
+     scheitert er, meldet die Instanz vermutlich trotzdem Erfolg, und erst der
+     Bind scheitert an `status.bucketName` (nicht gemessen).
+   - **Plan `standard-retain`:** nach `cf delete-service` bleiben Zugang und
+     Secret stehen, der Schlüssel gilt also weiter — wie bei CNPG und RabbitMQ.
+   - **Das Kontingent griff nachträglich, nicht je Schreibzugriff** (ein
+     Bucket, einmal gemessen). Ein Bucket mit 20Mi nahm noch 36 MB an; beim
+     nächsten Lauf kurz darauf wies er jeden Schreibzugriff mit
+     `403 AccessDenied` ab, Lesen, Auflisten und Löschen gingen weiter. Nach
+     `cf update-service -c '{"quota":"100Mi"}'` war er wieder beschreibbar.
+     Die App sieht nur `AccessDenied`, keinen Hinweis auf das Kontingent. Die
+     Belegung steht verzögert im Status des Bucket-Objekts
+     (`status.usage`), das nur die Plattform sieht. Ein verkleinertes
+     Kontingent unter der Belegung ist nicht eigens geprüft.
+   - **Kapazität:** Nichts begrenzt die Summe der Kontingente im gemeinsamen
+     SeaweedFS; die Plattform muss dessen Platte danach bemessen.
+   - **Update und Finalizer:** Der Broker schreibt bei einem Update das ganze
+     Objekt neu. Nach einem `cf update-service` trugen alle drei Objekte ihre
+     Finalizer, und das Löschen räumte den Bucket im SeaweedFS ab — gemessen
+     einmal, nicht unter Last.
+   - **Netz:** Die App erreicht den Filer auf Port 8333; die Plattform muss
+     ihn in den Application Security Groups freigeben.
+   - **Nicht gemessen:** ein Bucket, der scheitert, während der Zugang `Ready`
+     wird.

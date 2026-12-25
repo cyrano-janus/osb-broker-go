@@ -46,9 +46,8 @@ Apart from that, no open point blocks a target platform.
 
 **Every shipped readiness path is computed against a running operator.**
 `cnpg-postgresql`, `cnpg-pgvector` and `rabbitmq-cluster` run in the development
-platform. The only path checked against a CRD schema alone belonged to
-`seaweedfs-s3` — and that definition sits under `definitions/unsupported/`, for
-a different and heavier reason: its operator creates no credentials secret.
+platform. The path of `seaweedfs-s3` — the `Ready` condition on
+`S3Credentials` — is accepted through Cloud Foundry on the development platform.
 
 When a path misses, `last_operation` reports the reason together with the
 condition names the operator actually publishes, and the run ends in `failed`
@@ -175,8 +174,58 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
    instance its deletion guard. No shipped definition sets `planUpdateable`,
    because no transition is proven against a running operator; until then the
    change stays `422`.
-3. **An object store in the catalogue** — there is none. `seaweedfs-s3` is
-   sorted out because its operator creates no credentials secret; Rook (CNCF
-   Graduated) could, but brings a Ceph cluster with it. An open gap, not an open
-   task: it closes when a concrete demand calls for it
-   ([ADR 0008](adr/0008-depth-over-breadth.md)).
+3. **Object storage: one shared SeaweedFS, not one per instance.**
+   `seaweedfs-s3` creates an identity, a bucket with a quota and an access key
+   per instance in a SeaweedFS that the platform provides under the name
+   `osb-seaweedfs` in the instance namespace. The limits:
+   - One access key per instance, not per binding. An unbind does not revoke
+     it — as with RabbitMQ and OpenSearch.
+   - **Additional own keys:** Through the IAM interface on port 8333 an app
+     can use its key to create, list and delete further keys for its own
+     identity. For another identity this was refused (403), and so was every
+     change of rights on its own (`PutUserPolicy`, `CreatePolicy`,
+     `AttachUserPolicy`, `UpdateUser`, `CreateUser`, `ListUsers`); it may only
+     read itself (`GetUser`). An additional key therefore has the same rights
+     as the instance key. It survives the unbind and became invalid with the
+     deletion of the instance in plan `standard`; in plan `standard-retain` the
+     identity stays and presumably the key with it (not measured). The
+     platform does not see such keys (no object, no secret); a later rotation
+     or keys per binding would have to close this, for instance through
+     `-s3.iam.readOnly` — not checked.
+   - **Separation measured:** With the key of one instance, listing, reading
+     and writing in the bucket of another were refused (403), and so was
+     anonymous access.
+   - Instances share disk and compute; they are separated by identity, bucket
+     permissions and quota.
+   - If instances are placed in a namespace per space
+     ([ADR 0010](adr/0010-instance-namespace.md)), each of those needs its own
+     `osb-seaweedfs`; a reference across namespaces is not checked.
+   - One SeaweedFS per instance would separate more strongly, but costs several
+     pods and a disk per instance; it is on the roadmap, not offered.
+   - **What the platform must provide:** S3 in the filer (`spec.filer.s3`),
+     with IAM, so that identities from `S3Identity` apply. The endpoint in the
+     binding is `http://<filer-service>.<namespace>.svc:8333` — cluster-internal
+     and without TLS. A standalone S3 gateway does not fit.
+   - **Readiness depends on the access key only.** The bucket is not awaited;
+     if it fails, the instance presumably still reports success, and only the
+     bind fails on `status.bucketName` (not measured).
+   - **Plan `standard-retain`:** after `cf delete-service` the access key and
+     its secret stay, so the key remains valid — as with CNPG and RabbitMQ.
+   - **The quota applied after the fact, not per write** (one bucket,
+     measured once). A bucket with 20Mi still took 36 MB; on the next run
+     shortly afterwards it refused every write with `403 AccessDenied`, while
+     reading, listing and deleting kept working. After `cf update-service -c
+     '{"quota":"100Mi"}'` it was writable again. The app only sees
+     `AccessDenied`, no hint at the quota. The usage appears with a delay in
+     the status of the bucket object (`status.usage`), which only the
+     platform sees. A quota shrunk below usage was not checked separately.
+   - **Capacity:** Nothing limits the sum of the quotas in the shared
+     SeaweedFS; the platform has to size its disk accordingly.
+   - **Update and finalizers:** On an update the broker rewrites the whole
+     object. After a `cf update-service` all three objects carried their
+     finalizers, and deleting removed the bucket in SeaweedFS — measured once,
+     not under load.
+   - **Network:** The app reaches the filer on port 8333; the platform must
+     open it in the application security groups.
+   - **Not measured:** a bucket that fails while the access key becomes
+     `Ready`.

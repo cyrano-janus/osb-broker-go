@@ -29,6 +29,12 @@ Entscheidung. Seither ist OpenSearch entlang eines benannten Bedarfs
 hinzugekommen, und alle vier Angebote sind Ende zu Ende belegt. Der aktuelle
 Katalog steht im [README](../../../README.de.md).*
 
+*Nachtrag (Dezember 2026): `seaweedfs-s3` ist zurückgekehrt. Der Bedarf ist
+benannt — eine App auf der Entwicklungsplattform hält ihre Daten in S3 —, und
+Frage 3 ist inzwischen mit ja beantwortet: der seaweedfs-operator legt über
+`S3Credentials` das Secret selbst an. Lizenz: Apache 2.0. Über Cloud Foundry
+auf der Entwicklungsplattform Ende zu Ende abgenommen.*
+
 Daraus folgt eine Einsicht über die Zusage „ein neuer Service ist eine
 YAML-Datei": sie stimmt und ist trotzdem kein Versprechen, das der Broker
 allein einlösen kann. Die Datei ist schnell geschrieben — ob daraus ein

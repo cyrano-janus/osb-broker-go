@@ -23,9 +23,10 @@ sein:
    laufenden Objekt beantworten, siehe Schritt 2.
 3. **Gibt es ein Statusfeld für Readiness?** Ebenso.
 
-**Vier der sieben mitgelieferten Definitionen scheitern an Frage 2.** Wer diesen
-Schritt überspringt, schreibt eine Definition, die provisioniert und dann nicht
-binden kann.
+**Frage 2 ist die, an der Definitionen am häufigsten scheitern** — Valkey und
+MinIO unter `definitions/unsupported/`, SeaweedFS bis sein Operator
+`S3Credentials` mitbrachte. Wer diesen Schritt überspringt, schreibt eine
+Definition, die provisioniert und dann nicht binden kann.
 
 ## Schritt 1: Operator installieren
 
