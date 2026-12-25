@@ -1,37 +1,14 @@
-_comment: 'Auszug aus dem CRD des Operators: Gruppe, Kind und das status-Schema. Mehr liest die Pruefung
-  nicht, und die vollstaendigen CRDs sind bis zu 5 MB gross.'
-_source: https://raw.githubusercontent.com/seaweedfs/seaweedfs-operator/master/config/crd/bases/seaweed.seaweedfs.com_seaweeds.yaml
+_comment: 'Auszug aus dem im Cluster installierten CRD des Operators: Gruppe, Kind und das status-Schema.'
+_source: kubectl get crd s3credentials.seaweed.seaweedfs.com -o json (seaweedfs-operator 1.0.48 im Entwicklungscluster
+  installiert)
 group: seaweed.seaweedfs.com
-kind: Seaweed
+kind: S3Credentials
 versions:
 - name: v1
   status:
     properties:
-      admin:
-        properties:
-          readyReplicas:
-            minimum: 0
-            type: integer
-          replicas:
-            minimum: 0
-            type: integer
-        type: object
-      backupMirrors:
-        items:
-          properties:
-            deploymentName:
-              type: string
-            ready:
-              type: boolean
-            storageName:
-              type: string
-          required:
-          - storageName
-          type: object
-        type: array
-        x-kubernetes-list-map-keys:
-        - storageName
-        x-kubernetes-list-type: map
+      accessKey:
+        type: string
       conditions:
         items:
           properties:
@@ -42,6 +19,7 @@ versions:
               maxLength: 32768
               type: string
             observedGeneration:
+              format: int64
               minimum: 0
               type: integer
             reason:
@@ -70,60 +48,18 @@ versions:
         x-kubernetes-list-map-keys:
         - type
         x-kubernetes-list-type: map
-      filer:
-        properties:
-          readyReplicas:
-            minimum: 0
-            type: integer
-          replicas:
-            minimum: 0
-            type: integer
-        type: object
-      master:
-        properties:
-          readyReplicas:
-            minimum: 0
-            type: integer
-          replicas:
-            minimum: 0
-            type: integer
-        type: object
+      identityName:
+        type: string
       observedGeneration:
+        format: int64
         type: integer
-      s3:
-        properties:
-          readyReplicas:
-            minimum: 0
-            type: integer
-          replicas:
-            minimum: 0
-            type: integer
-        type: object
-      sftp:
-        properties:
-          readyReplicas:
-            minimum: 0
-            type: integer
-          replicas:
-            minimum: 0
-            type: integer
-        type: object
-      volume:
-        properties:
-          readyReplicas:
-            minimum: 0
-            type: integer
-          replicas:
-            minimum: 0
-            type: integer
-        type: object
-      worker:
-        properties:
-          readyReplicas:
-            minimum: 0
-            type: integer
-          replicas:
-            minimum: 0
-            type: integer
-        type: object
+      phase:
+        enum:
+        - Pending
+        - Ready
+        - Failed
+        - Terminating
+        type: string
+      secretName:
+        type: string
     type: object

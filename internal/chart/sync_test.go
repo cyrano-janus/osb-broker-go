@@ -238,6 +238,22 @@ func chartRBACResources(t *testing.T) map[string]map[string]bool {
 	return out
 }
 
+// Die Mehrzahl legt das CRD fest (spec.names.plural), nicht die Grammatik.
+// Meist ist es der kleingeschriebene Kind mit angehaengtem "s"; wo nicht,
+// steht der Wert aus `kubectl api-resources` hier. Ein falscher Eintrag
+// faellt auf, weil das Recht dann auf einen Namen ginge, den es nicht gibt.
+var crdPlural = map[string]string{
+	"S3Credentials": "s3credentials",
+	"S3Identity":    "s3identities",
+}
+
+func pluralResource(kind string) string {
+	if p, ok := crdPlural[kind]; ok {
+		return p
+	}
+	return strings.ToLower(kind) + "s"
+}
+
 // Nicht nur die Gruppe, auch die Ressource. Ein Recht auf `clusters` deckt
 // keine `databases`, und der Unterschied faellt sonst erst beim Provision auf.
 func TestChart_RBACDecktJedesAngelegteObjektAb(t *testing.T) {
@@ -245,7 +261,7 @@ func TestChart_RBACDecktJedesAngelegteObjektAb(t *testing.T) {
 
 	for group, kinds := range provisionResources(t) {
 		for _, tk := range kinds {
-			resource := strings.ToLower(tk.kind) + "s"
+			resource := pluralResource(tk.kind)
 			assert.True(t, granted[group][resource],
 				"rbac.operatorCRDs gewaehrt %q in %q nicht - %s legt es an, das Provision waere 403",
 				resource, group, tk.definition)
