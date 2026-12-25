@@ -30,7 +30,10 @@ type seaweedDoc struct {
 			Name string `yaml:"name"`
 		} `yaml:"clusterRef"`
 		AnonymousRead *bool `yaml:"anonymousRead"`
-		Access        []struct {
+		Quota         struct {
+			Size string `yaml:"size"`
+		} `yaml:"quota"`
+		Access []struct {
 			User    string   `yaml:"user"`
 			Actions []string `yaml:"actions"`
 		} `yaml:"access"`
@@ -58,8 +61,13 @@ func seaweedPlan(t *testing.T, sd *ServiceDefinition, name string) Plan {
 
 func renderSeaweed(t *testing.T, plan string) map[string]seaweedDoc {
 	t.Helper()
+	return renderSeaweedWith(t, plan, nil)
+}
+
+func renderSeaweedWith(t *testing.T, plan string, user map[string]interface{}) map[string]seaweedDoc {
+	t.Helper()
 	sd := loadShippedDefinition(t, "seaweedfs-s3")
-	out, err := RenderProvision(sd, seaweedInstance, seaweedPlan(t, sd, plan).Params, nil)
+	out, err := RenderProvision(sd, seaweedInstance, seaweedPlan(t, sd, plan).Params, user)
 	require.NoError(t, err)
 	docs := map[string]seaweedDoc{}
 	for _, d := range SplitManifests(out) {
@@ -157,6 +165,25 @@ func TestSeaweedFS_LoeschschutzJePlan(t *testing.T) {
 			for kind, d := range renderSeaweed(t, plan) {
 				assert.Equal(t, want.policy, d.Spec.ReclaimPolicy, "%s.spec.reclaimPolicy", kind)
 			}
+		})
+	}
+}
+
+// Das Kontingent ist die einzige Groesse, die ein Bucket im gemeinsamen
+// SeaweedFS hat - ohne es koennte eine Instanz die Platte aller fuellen.
+func TestSeaweedFS_KontingentJePlanUndVomBenutzer(t *testing.T) {
+	sd := loadShippedDefinition(t, "seaweedfs-s3")
+	for _, plan := range []string{"standard", "standard-retain"} {
+		t.Run(plan, func(t *testing.T) {
+			assert.Equal(t, "1Gi", renderSeaweed(t, plan)["Bucket"].Spec.Quota.Size)
+			assert.Equal(t, "5Gi",
+				renderSeaweedWith(t, plan, map[string]interface{}{"quota": "5Gi"})["Bucket"].Spec.Quota.Size)
+
+			p := seaweedPlan(t, sd, plan)
+			assert.Equal(t, []string{"quota"}, p.AllowedParameters)
+			require.NoError(t, ValidatePlanParams(&p, map[string]interface{}{"quota": "10Gi"}))
+			assert.Error(t, ValidatePlanParams(&p, map[string]interface{}{"quota": "11Gi"}),
+				"ueber 10Gi muss abgelehnt werden")
 		})
 	}
 }

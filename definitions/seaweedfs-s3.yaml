@@ -28,22 +28,32 @@ spec:
           displayName: "Standard"
           bullets:
             - "ein Bucket mit eigenem Zugang"
-            - "Speicher geteilt mit den anderen Instanzen, kein eigenes Limit"
+            - "1Gi Kontingent, bis 10Gi einstellbar"
             - "Loeschen entfernt Bucket und Daten"
-        description: "One bucket in the shared SeaweedFS. Deleting the service removes the data."
+        description: "One bucket in the shared SeaweedFS, 1Gi quota. Deleting the service removes the data."
         params:
           reclaimPolicy: Delete
+          quota: 1Gi
+        # Was der Benutzer setzen darf:
+        #   cf create-service seaweedfs-s3 standard ... -c '{"quota":"5Gi"}'
+        allowedParameters: [quota]
+        parameterLimits:
+          quota: {max: 10Gi}
       - id: 0d350154-2f3d-4d2e-a0e0-15d8bdd996cf
         name: standard-retain
         metadata:
           displayName: "Standard, Daten bleiben"
           bullets:
             - "ein Bucket mit eigenem Zugang"
-            - "Speicher geteilt mit den anderen Instanzen, kein eigenes Limit"
+            - "1Gi Kontingent, bis 10Gi einstellbar"
             - "Loeschen laesst Bucket und Daten stehen"
-        description: "One bucket in the shared SeaweedFS. Deleting the service keeps the data."
+        description: "One bucket in the shared SeaweedFS, 1Gi quota. Deleting the service keeps the data."
         params:
           reclaimPolicy: Retain
+          quota: 1Gi
+        allowedParameters: [quota]
+        parameterLimits:
+          quota: {max: 10Gi}
         # Wie beim Produktionsplan von CNPG und RabbitMQ: die Instanz wird
         # aufgegeben, Bucket, Identitaet und Zugang bleiben stehen und sind
         # ueber osb.io/retained-instance auffindbar. reclaimPolicy Retain
@@ -83,6 +93,11 @@ spec:
           name: osb-seaweedfs
         reclaimPolicy: {{ .plan.reclaimPolicy }}
         anonymousRead: false
+        # Das Kontingent setzt SeaweedFS durch (enforce ist die Vorgabe des
+        # CRD); ob ein voller Bucket Schreibzugriffe abweist, belegt der
+        # Durchlauf ueber Cloud Foundry.
+        quota:
+          size: {{ .plan.quota }}
         access:
           - user: {{ .safeName }}
             actions: [Read, Write, List]
