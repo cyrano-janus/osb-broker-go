@@ -31,7 +31,8 @@ four offerings are proven end to end. The current catalogue is in the
 *Addendum (December 2026): `seaweedfs-s3` has returned. The demand is named —
 an app on the development platform keeps its data in S3 —, and question 3 is
 now answered with yes: the seaweedfs-operator creates the secret itself through
-`S3Credentials`. Licence: Apache 2.0.*
+`S3Credentials`. Licence: Apache 2.0. Unlike the other four it is not yet
+accepted end to end through Cloud Foundry.*
 
 That yields an insight about the promise "a new service is a YAML file": it is
 true and still not something the broker can deliver on its own. The file is

@@ -190,4 +190,19 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
      eigenes `osb-seaweedfs`; ein Verweis über Namespace-Grenzen ist nicht
      geprüft.
    - Ein SeaweedFS je Instanz wäre die stärkere Trennung, aber je Instanz
-     mehrere Pods und eine Platte; es ist nicht angeboten.
+     mehrere Pods und eine Platte; sie steht auf der Roadmap, angeboten ist
+     sie nicht.
+   - **Was die Plattform liefern muss:** S3 im Filer (`spec.filer.s3`), mit
+     IAM, sodass Identitäten aus `S3Identity` gelten. Der Endpunkt im Binding
+     ist `http://<filer-service>.<namespace>.svc:8333` — clusterintern und
+     ohne TLS. Ein eigenständiges S3-Gateway passt nicht dazu.
+   - **Die Readiness hängt nur am Zugang.** Scheitert der Bucket, meldet die
+     Instanz trotzdem Erfolg, und erst der Bind scheitert an
+     `status.bucketName`.
+   - **Plan `standard-retain`:** nach `cf delete-service` bleiben Zugang und
+     Secret stehen, der Schlüssel gilt also weiter — wie bei CNPG und RabbitMQ.
+   - **Nicht gemessen** (Teil der Abnahme über Cloud Foundry): ob SeaweedFS
+     das Kontingent durchsetzt, was beim Verkleinern unter die Belegung
+     geschieht, ob gleichzeitiges Anlegen von Identität, Bucket und Zugang
+     sauber nachzieht, und ob ein Update die Finalizer des Operators
+     erhält — der Broker schreibt das ganze Objekt neu.

@@ -747,9 +747,9 @@ definitions:
                 name: osb-seaweedfs
               reclaimPolicy: {{ .plan.reclaimPolicy }}
               anonymousRead: false
-              # Das Kontingent setzt SeaweedFS durch (enforce ist die Vorgabe des
-              # CRD); ob ein voller Bucket Schreibzugriffe abweist, belegt der
-              # Durchlauf ueber Cloud Foundry.
+              # Nur gegen das CRD-Schema geprueft (enforce ist dort die Vorgabe):
+              # ob SeaweedFS einen vollen Bucket fuer Schreibzugriffe sperrt, ist
+              # nicht gemessen und Teil der Abnahme ueber Cloud Foundry.
               quota:
                 size: {{ .plan.quota }}
               access:
@@ -774,11 +774,13 @@ definitions:
                 secretKeyField: secretKey
               reclaimPolicy: {{ .plan.reclaimPolicy }}
 
-        # Am Operator 1.0.48 entstanden Secret und Ready-Condition an drei
-        # Zugaengen in derselben Sekunde; die Reihenfolge belegt erst der
+        # Am Operator 1.0.48 entstanden Secret und Ready-Condition an sechs
+        # Zugaengen in derselben Sekunde - dort existierte die Identitaet aber schon
+        # vorher, der Broker legt alle drei in einem Zug an; die Reihenfolge belegt erst der
         # Durchlauf ueber Cloud Foundry. Fehlt das Secret beim Bind noch, scheitert
         # der Bind mit einer Meldung und laesst sich wiederholen. Der Bucket wird
-        # nicht abgewartet.
+        # nicht abgewartet: scheitert er, meldet die Instanz trotzdem Erfolg, und
+        # erst der Bind scheitert an status.bucketName (siehe known-issues).
         readiness:
           statusJSONPath: 'status.conditions.#(type=="Ready").status'
           expectedValue: "True"

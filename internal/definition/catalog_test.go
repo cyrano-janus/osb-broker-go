@@ -16,13 +16,14 @@ func TestAllShippedDefinitionsParse(t *testing.T) {
 	for _, d := range defs {
 		names[d.Metadata.Name] = true
 	}
-	// Fuenf Definitionen liegen bewusst unter definitions/unsupported/ und
+	// Vier Definitionen liegen bewusst unter definitions/unsupported/ und
 	// werden nicht geladen: Redis und Redpanda, weil ihre Lizenz die
 	// Bereitstellung als managed Service untersagt, MinIO, weil das Projekt
-	// aufgegeben ist, und Valkey wie SeaweedFS, weil ihr Operator kein
-	// Credentials-Secret anlegt - ein Bind braucht dort einen Handgriff des
-	// Betreibers. Die Begruendung je Fall steht in deren README.
-	for _, want := range []string{"cnpg-postgresql", "cnpg-pgvector", "rabbitmq-cluster"} {
+	// aufgegeben ist, und Valkey, weil sein Operator kein Credentials-Secret
+	// anlegt - ein Bind braucht dort einen Handgriff des Betreibers. Die
+	// Begruendung je Fall steht in deren README.
+	for _, want := range []string{"cnpg-postgresql", "cnpg-pgvector", "rabbitmq-cluster",
+		"opensearch-cluster", "seaweedfs-s3"} {
 		if !names[want] {
 			t.Errorf("missing shipped definition %q (got %v)", want, names)
 		}

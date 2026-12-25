@@ -187,4 +187,18 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
      ([ADR 0010](adr/0010-instance-namespace.md)), each of those needs its own
      `osb-seaweedfs`; a reference across namespaces is not checked.
    - One SeaweedFS per instance would separate more strongly, but costs several
-     pods and a disk per instance; it is not offered.
+     pods and a disk per instance; it is on the roadmap, not offered.
+   - **What the platform must provide:** S3 in the filer (`spec.filer.s3`),
+     with IAM, so that identities from `S3Identity` apply. The endpoint in the
+     binding is `http://<filer-service>.<namespace>.svc:8333` — cluster-internal
+     and without TLS. A standalone S3 gateway does not fit.
+   - **Readiness depends on the access key only.** If the bucket fails, the
+     instance still reports success, and only the bind fails on
+     `status.bucketName`.
+   - **Plan `standard-retain`:** after `cf delete-service` the access key and
+     its secret stay, so the key remains valid — as with CNPG and RabbitMQ.
+   - **Not measured** (part of the acceptance through Cloud Foundry): whether
+     SeaweedFS enforces the quota, what happens when it is shrunk below usage,
+     whether creating identity, bucket and access key at once settles cleanly,
+     and whether an update keeps the operator's finalizers — the broker
+     rewrites the whole object.

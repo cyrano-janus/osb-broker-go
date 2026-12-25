@@ -32,7 +32,8 @@ Katalog steht im [README](../../../README.de.md).*
 *Nachtrag (Dezember 2026): `seaweedfs-s3` ist zurückgekehrt. Der Bedarf ist
 benannt — eine App auf der Entwicklungsplattform hält ihre Daten in S3 —, und
 Frage 3 ist inzwischen mit ja beantwortet: der seaweedfs-operator legt über
-`S3Credentials` das Secret selbst an. Lizenz: Apache 2.0.*
+`S3Credentials` das Secret selbst an. Lizenz: Apache 2.0. Anders als die vier
+übrigen ist es noch nicht Ende zu Ende über Cloud Foundry abgenommen.*
 
 Daraus folgt eine Einsicht über die Zusage „ein neuer Service ist eine
 YAML-Datei": sie stimmt und ist trotzdem kein Versprechen, das der Broker

@@ -240,8 +240,9 @@ func chartRBACResources(t *testing.T) map[string]map[string]bool {
 
 // Die Mehrzahl legt das CRD fest (spec.names.plural), nicht die Grammatik.
 // Meist ist es der kleingeschriebene Kind mit angehaengtem "s"; wo nicht,
-// steht der Wert aus `kubectl api-resources` hier. Ein falscher Eintrag
-// faellt auf, weil das Recht dann auf einen Namen ginge, den es nicht gibt.
+// steht der Wert aus `kubectl api-resources` hier. Der Waechter prueft nur,
+// dass Tabelle und values.yaml zusammenpassen; ob der Name stimmt, zeigt erst
+// ein Lauf gegen den Operator.
 var crdPlural = map[string]string{
 	"S3Credentials": "s3credentials",
 	"S3Identity":    "s3identities",
