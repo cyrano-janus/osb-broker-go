@@ -59,8 +59,16 @@ Schritt 7 ist auf der Entwicklungsplattform für `dev` (ein Knoten) und `prod`
 (drei Knoten) gegen Operator 3.0.0 (Helm-Chart 3.0.14) belegt, einschließlich
 HTTPS-Zugang mit den Admin-Zugangsdaten. Aus einer CF-App ist nur die
 TCP-Erreichbarkeit von Port 9200 geprüft, nicht die TLS-Anmeldung. Die
-Definition hat sechs Grenzen:
+Definition hat sieben Grenzen:
 
+- **Zwei Major-Versionen, nur aufwärts.** Der Besitzer wählt mit
+  `majorVersion` `2` (Vorgabe, 2.19.9) oder `3` (3.10.1); den Patch-Stand legt
+  die Definition fest. Von 2 nach 3 geht es mit
+  `cf update-service <name> -c '{"majorVersion":"3"}'`. Den Rückweg lehnt der
+  Webhook des Operators ab; der Broker reicht den Grund durch, aber als `500`,
+  weil Kubernetes dafür keinen eigenen Fehlertyp hat. Der Broker sichert vor
+  dem Wechsel nichts. Was sich in 3 ändert, steht in den
+  [Breaking Changes](https://docs.opensearch.org/latest/breaking-changes/).
 - **Ein Zugang je Instanz.** Alle Bindings teilen das Admin-Secret
   `<name>-admin-password`. Ein einzelnes Binding lässt sich weder sperren noch
   rotieren. Zugänge je Binding gibt der Operator nicht her: `OpensearchUser`
