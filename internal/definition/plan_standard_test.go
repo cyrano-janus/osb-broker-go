@@ -65,16 +65,34 @@ func renderedNodes(t *testing.T, service string, p Plan) (int, bool) {
 	require.NoError(t, yaml.Unmarshal([]byte(out), &cr), out)
 
 	spec := cr.Spec
-	key, label := "replicas", ""
+	key := "replicas"
+	var want map[string]interface{}
 	switch service {
 	case "cnpg-postgresql", "cnpg-pgvector":
-		key, label = "instances", "cnpg.io/cluster"
+		key = "instances"
+		want = map[string]interface{}{"cnpg.io/cluster": cr.Metadata.Name, "cnpg.io/podRole": "instance"}
 	case "opensearch-cluster":
 		spec = spec["nodePools"].([]interface{})[0].(map[string]interface{})
-		label = "opensearch.org/opensearch-cluster"
+		want = map[string]interface{}{
+			"opensearch.org/opensearch-cluster":  cr.Metadata.Name,
+			"opensearch.org/opensearch-nodepool": spec["component"],
+		}
 	case "rabbitmq-cluster":
 		// Die Zonen verteilt der Operator selbst; hier zaehlt die Knotenregel.
-		_, ok := spec["affinity"]
+		affinity, ok := spec["affinity"]
+		if ok {
+			assert.Equal(t, map[string]interface{}{"podAntiAffinity": map[string]interface{}{
+				"preferredDuringSchedulingIgnoredDuringExecution": []interface{}{map[string]interface{}{
+					"weight": 100,
+					"podAffinityTerm": map[string]interface{}{
+						"topologyKey": "kubernetes.io/hostname",
+						"labelSelector": map[string]interface{}{
+							"matchLabels": map[string]interface{}{"app.kubernetes.io/name": cr.Metadata.Name},
+						},
+					},
+				}},
+			}}, affinity)
+		}
 		return spec["replicas"].(int), ok
 	}
 
@@ -86,7 +104,8 @@ func renderedNodes(t *testing.T, service string, p Plan) (int, bool) {
 	c := constraints[0].(map[string]interface{})
 	assert.Equal(t, "topology.kubernetes.io/zone", c["topologyKey"])
 	assert.Equal(t, "ScheduleAnyway", c["whenUnsatisfiable"], "ohne Zonen-Label darf nichts haengen bleiben")
-	labels := c["labelSelector"].(map[string]interface{})["matchLabels"].(map[string]interface{})
-	assert.Equal(t, cr.Metadata.Name, labels[label], "der Selektor muss die eigenen Pods treffen")
+	assert.Equal(t, 1, c["maxSkew"])
+	assert.Equal(t, want, c["labelSelector"].(map[string]interface{})["matchLabels"],
+		"der Selektor muss genau die eigenen Pods treffen")
 	return spec[key].(int), true
 }

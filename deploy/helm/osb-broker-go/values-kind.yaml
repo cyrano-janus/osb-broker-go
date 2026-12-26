@@ -320,8 +320,8 @@ definitions:
               # 1.0.0: Image aus dem ClusterImageCatalog statt Operator-Vorgabe,
               # Major als Parameter, Vorgabe 18.
               maintenanceInfo:
-                version: "1.0.0"
-                description: "Image aus dem Katalog des Betreibers, Vorgabe PostgreSQL 18; Major waehlbar ueber majorVersion. Instanzen ohne gesetzte majorVersion folgen der Vorgabe - ein Major-Wechsel haelt die Datenbank rund eine Minute an."
+                version: "1.1.0"
+                description: "Seit 1.1.0 moeglichst auf 3 Zonen verteilt; das Update startet die Instanzen nacheinander neu. Image aus dem Katalog des Betreibers, Vorgabe PostgreSQL 18; Major waehlbar ueber majorVersion. Instanzen ohne gesetzte majorVersion folgen der Vorgabe - ein Major-Wechsel haelt die Datenbank rund eine Minute an."
               # Ein Produktionsplan verliert seine Daten nicht auf einen
               # Tastendruck. Der Broker gibt die Instanz auf, der Cluster bleibt
               # stehen und traegt osb.io/retained-instance.
@@ -497,6 +497,8 @@ definitions:
                       labelSelector:
                         matchLabels:
                           opensearch.org/opensearch-cluster: {{ .safeName }}
+                          # Ohne diese Zeile zaehlte der Bootstrap-Pod mit.
+                          opensearch.org/opensearch-nodepool: nodes
                   {{- end }}
                   # In Anfuehrungszeichen: sonst wuerde ein Wert wie 1024 als YAML-Zahl
                   # im CR landen. Die Untergrenze in parameterLimits haelt -1Gi oder 0 fern.

@@ -103,6 +103,8 @@ spec:
                 labelSelector:
                   matchLabels:
                     opensearch.org/opensearch-cluster: {{ .safeName }}
+                    # Ohne diese Zeile zaehlte der Bootstrap-Pod mit.
+                    opensearch.org/opensearch-nodepool: nodes
             {{- end }}
             # In Anfuehrungszeichen: sonst wuerde ein Wert wie 1024 als YAML-Zahl
             # im CR landen. Die Untergrenze in parameterLimits haelt -1Gi oder 0 fern.
