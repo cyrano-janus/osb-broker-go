@@ -678,7 +678,7 @@ Anzeigeblock nennt vier Dinge, die man sonst nur durch Nachsehen erfährt:
 
 | Was der Entwickler wissen muss | Wo es steht |
 |---|---|
-| **Welche Version.** PostgreSQL 18, pgvector 0.8.1 | `offering.metadata.longDescription` |
+| **Welche Version.** PostgreSQL 18, pgvector 0.8.7 | `offering.metadata.longDescription` |
 | **Was schon getan ist.** `CREATE EXTENSION` ist gelaufen, `vector` und `<->` stehen in `app` bereit | ebenda |
 | **Was es nicht ist.** Kein zweites System — dieselben Zugangsdaten, dieselbe Clientbibliothek | ebenda |
 | **Wann man es nicht nimmt.** Wer keine Vektoren braucht, nimmt `cnpg-postgresql`; dieses Angebot ist an PostgreSQL 18 gebunden | ebenda |

@@ -34,6 +34,10 @@ spec:
           replicas: 1
           storageSize: 5Gi
         allowedParameters: [storageSize]
+        # 1.0.0: erster Stand, die Version des Dienstes steht in der Beschreibung.
+        maintenanceInfo:
+          version: "1.0.0"
+          description: "OpenSearch 2.19.9. Ein Upgrade startet die Knoten nacheinander neu, bei dev mit kurzer Unterbrechung."
         parameterLimits:
           storageSize: {min: 1Gi, max: 20Gi}
       - id: 30200032-100e-469a-a45f-6c2986a475bf
@@ -54,6 +58,10 @@ spec:
         # bleibt stehen und ist ueber osb.io/retained-instance auffindbar.
         retainOnDeprovision: true
         allowedParameters: [storageSize]
+        # 1.0.0: erster Stand, die Version des Dienstes steht in der Beschreibung.
+        maintenanceInfo:
+          version: "1.0.0"
+          description: "OpenSearch 2.19.9. Ein Upgrade startet die Knoten nacheinander neu, bei dev mit kurzer Unterbrechung."
 
   provision:
     apiVersion: opensearch.org/v1
@@ -77,7 +85,7 @@ spec:
       spec:
         general:
           serviceName: {{ .safeName }}
-          version: "2.19.2"
+          version: "2.19.9"
           httpPort: 9200
           persistentVolumeClaimRetentionPolicy:
             whenDeleted: Delete

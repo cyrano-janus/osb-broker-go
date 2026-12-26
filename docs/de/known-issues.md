@@ -164,10 +164,12 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
    sind. Diese Zahlen gibt es nicht mehr; ein einmaliger Prüflauf auf Abruf
    wäre der Weg, sie zurückzuholen, ohne den Zeitgeber zurückzuholen.
 
-   **Keine ausgelieferte Definition nennt einen Stand.** Ohne `maintenanceInfo`
-   im Plan gibt es nichts zu vergleichen, und `cf services` zeigt nie ein
-   Upgrade an. Ein Stand ist eine Zusage über das Gerenderte — sie gehört an
-   eine Definition, deren Übergänge belegt sind.
+   **Vier der fünf Definitionen nennen einen Stand**, `seaweedfs-s3` nicht: dort
+   gehört die Version zum gemeinsamen Speicher der Plattform, nicht zur Instanz.
+   Kein automatischer Test fährt ein Upgrade gegen einen laufenden Operator;
+   wer einen Stand hebt, belegt den Übergang vor dem Ausrollen selbst. Zurück
+   geht es nicht überall: der OpenSearch-Operator lehnt ein Downgrade ab, und
+   die pgvector-Erweiterung kennt keins.
 
    **Der Planwechsel ist möglich und wird nicht zugesagt.** Die Zusage steht je
    Plan und gilt dem Plan, den eine Instanz *verlässt* — darin liegt die
