@@ -1,0 +1,84 @@
+package definition
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
+)
+
+// Jeder Clusterdienst bietet genau dev (1 Knoten) und prod (3 Knoten). Die
+// Plan-IDs sind festgenagelt: ein Name darf sich aendern, eine ID nie.
+// seaweedfs-s3 fehlt mit Absicht - ein Plan ist dort ein Bucket in einem
+// gemeinsamen Speicher und hat keine eigene Knotenzahl.
+func TestPlaene_DevEinKnotenProdDreiKnoten(t *testing.T) {
+	want := map[string]map[string]string{
+		"cnpg-postgresql":    {"dev": "plan-small-0000-0000-000000000001", "prod": "plan-large-0000-0000-000000000002"},
+		"cnpg-pgvector":      {"dev": "plan-pgvector-small-0000-000000000001", "prod": "plan-pgvector-large-0000-000000000002"},
+		"rabbitmq-cluster":   {"dev": "plan-rabbit-dev-0000-0000-000000000001", "prod": "plan-rabbit-prod-0000-0000-000000000002"},
+		"opensearch-cluster": {"dev": "a2954e26-d975-42e6-bcb9-b9f4295a541c", "prod": "30200032-100e-469a-a45f-6c2986a475bf"},
+	}
+
+	defs, err := LoadFromDir("../../definitions")
+	require.NoError(t, err)
+	for _, sd := range defs {
+		name := sd.Spec.Offering.Name
+		if name == "seaweedfs-s3" {
+			continue
+		}
+		require.Contains(t, want, name, "neuer Dienst: Plaene dev/prod hier eintragen")
+		got := map[string]string{}
+		for _, p := range sd.Spec.Offering.Plans {
+			got[p.Name] = p.ID
+			nodes, spread := renderedNodes(t, name, p)
+			if p.Name == "prod" {
+				assert.Equal(t, 3, nodes, "%s/prod", name)
+				assert.True(t, spread, "%s/prod muss die Knoten verteilen", name)
+			} else {
+				assert.Equal(t, 1, nodes, "%s/%s", name, p.Name)
+				assert.False(t, spread, "%s/%s: ein Knoten braucht keine Verteilung", name, p.Name)
+			}
+		}
+		assert.Equal(t, want[name], got, name)
+	}
+}
+
+// renderedNodes liest Knotenzahl und Verteilungsregel aus dem gerenderten CR.
+func renderedNodes(t *testing.T, service string, p Plan) (int, bool) {
+	t.Helper()
+	out, err := RenderProvision(loadShippedDefinition(t, service), "inst-1", p.Params, nil)
+	require.NoError(t, err)
+	var cr struct {
+		Metadata struct{ Name string }
+		Spec     map[string]interface{}
+	}
+	// Bei mehreren Dokumenten liest Unmarshal das erste - den Cluster.
+	require.NoError(t, yaml.Unmarshal([]byte(out), &cr), out)
+
+	spec := cr.Spec
+	key, label := "replicas", ""
+	switch service {
+	case "cnpg-postgresql", "cnpg-pgvector":
+		key, label = "instances", "cnpg.io/cluster"
+	case "opensearch-cluster":
+		spec = spec["nodePools"].([]interface{})[0].(map[string]interface{})
+		label = "opensearch.org/opensearch-cluster"
+	case "rabbitmq-cluster":
+		// Die Zonen verteilt der Operator selbst; hier zaehlt die Knotenregel.
+		_, ok := spec["affinity"]
+		return spec["replicas"].(int), ok
+	}
+
+	constraints, ok := spec["topologySpreadConstraints"].([]interface{})
+	if !ok {
+		return spec[key].(int), false
+	}
+	require.Len(t, constraints, 1)
+	c := constraints[0].(map[string]interface{})
+	assert.Equal(t, "topology.kubernetes.io/zone", c["topologyKey"])
+	assert.Equal(t, "ScheduleAnyway", c["whenUnsatisfiable"], "ohne Zonen-Label darf nichts haengen bleiben")
+	labels := c["labelSelector"].(map[string]interface{})["matchLabels"].(map[string]interface{})
+	assert.Equal(t, cr.Metadata.Name, labels[label], "der Selektor muss die eigenen Pods treffen")
+	return spec[key].(int), true
+}

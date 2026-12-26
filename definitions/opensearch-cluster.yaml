@@ -41,10 +41,10 @@ spec:
         metadata:
           displayName: "Prod"
           bullets:
-            - "3 Knoten, jeder Cluster-Manager und Datenknoten"
+            - "3 Knoten, jeder Cluster-Manager und Datenknoten, moeglichst auf 3 Zonen verteilt"
             - "20Gi Speicher je Knoten, bis 100Gi einstellbar"
             - "Loeschen laesst die Daten stehen"
-        description: "3-node HA cluster, 20Gi storage per node. Deleting the service keeps the data."
+        description: "3-node HA cluster spread across zones where available, 20Gi storage per node. Deleting the service keeps the data."
         params:
           replicas: 3
           storageSize: 20Gi
@@ -92,6 +92,18 @@ spec:
         nodePools:
           - component: nodes
             replicas: {{ .plan.replicas }}
+            {{- if ne (print .plan.replicas) "1" }}
+            # Moeglichst je Zone ein Knoten, weich aus demselben Grund wie bei
+            # cnpg-postgresql. Verschiedene Kubernetes-Knoten bevorzugt der
+            # Operator schon von sich aus.
+            topologySpreadConstraints:
+              - maxSkew: 1
+                topologyKey: topology.kubernetes.io/zone
+                whenUnsatisfiable: ScheduleAnyway
+                labelSelector:
+                  matchLabels:
+                    opensearch.org/opensearch-cluster: {{ .safeName }}
+            {{- end }}
             # In Anfuehrungszeichen: sonst wuerde ein Wert wie 1024 als YAML-Zahl
             # im CR landen. Die Untergrenze in parameterLimits haelt -1Gi oder 0 fern.
             diskSize: "{{ .plan.storageSize }}"

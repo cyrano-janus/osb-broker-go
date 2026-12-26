@@ -66,7 +66,7 @@ mines: [known-issues.md](docs/en/known-issues.md).
 
 | Item | What it depends on |
 |---|---|
-| `planUpdateable` on `cnpg-postgresql` | Only the promise in the definition is missing; `small → large` is proven against real CAPI. Decidable today |
+| `planUpdateable` on `cnpg-postgresql` | Only the promise in the definition is missing; `dev → prod` is proven against real CAPI. Decidable today |
 | Asynchronous update | On a major switch CF reports `update succeeded` after 6 s while the database is down for another 45 s. The broker answers synchronously; `202` plus `last_operation` is the protocol's way |
 | Maintenance window in the catalogue | Large instances with replicas take hours to re-clone; the catalogue says "about a minute" |
 | `cnpg-pgvector` without a version window | There is no pgvector image for PostgreSQL 19 (ghcr.io, 2026-11-22) |
@@ -138,7 +138,7 @@ make broker      # build the image, load it into kind, roll it out via Helm
 make register    # register with Cloud Foundry
 
 cf marketplace
-cf create-service cnpg-postgresql small my-db
+cf create-service cnpg-postgresql dev my-db
 cf create-service-key my-db k1
 ```
 

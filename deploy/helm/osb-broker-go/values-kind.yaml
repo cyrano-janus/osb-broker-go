@@ -86,11 +86,14 @@ definitions:
             providerDisplayName: "CloudNativePG"
             documentationUrl: "https://github.com/pgvector/pgvector#getting-started"
             supportUrl: "https://github.com/cloudnative-pg/cloudnative-pg/issues"
+          # Plan-Namen einheitlich: dev = 1 Knoten, prod = 3 Knoten. Die IDs tragen
+          # noch die alten Namen small/large und bleiben so - Cloud Foundry findet
+          # bestehende Instanzen ueber die ID, der Name ist nur Anzeige.
           plans:
             - id: plan-pgvector-small-0000-000000000001
-              name: small
+              name: dev
               metadata:
-                displayName: "Small"
+                displayName: "Dev"
                 bullets:
                   - "1 Instanz, kein Failover"
                   - "pgvector 0.8.1 in der Datenbank app aktiviert"
@@ -107,15 +110,15 @@ definitions:
               parameterLimits:
                 storageSize: {max: 20Gi}
             - id: plan-pgvector-large-0000-000000000002
-              name: large
+              name: prod
               metadata:
-                displayName: "Large"
+                displayName: "Prod"
                 bullets:
-                  - "3 Instanzen mit Failover"
+                  - "3 Instanzen mit Failover, moeglichst auf 3 Zonen verteilt"
                   - "pgvector 0.8.1 in der Datenbank app aktiviert"
                   - "50Gi Speicher, bis 200Gi einstellbar"
                   - "Loeschen laesst die Daten stehen"
-              description: "HA, 3 instances, 50Gi storage, pgvector enabled. Deleting the service keeps the data."
+              description: "HA, 3 instances spread across zones where available, 50Gi storage, pgvector enabled. Deleting the service keeps the data."
               params:
                 storageSize: 50Gi
                 instances: 3
@@ -155,6 +158,19 @@ definitions:
             spec:
               imageName: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie
               instances: {{ .plan.instances }}
+              {{- if ne (print .plan.instances) "1" }}
+              # Moeglichst je Zone eine Instanz. ScheduleAnyway statt DoNotSchedule:
+              # ohne Zonen-Label an den Knoten bliebe die Instanz sonst haengen.
+              # Verschiedene Knoten bevorzugt CloudNativePG schon von sich aus.
+              topologySpreadConstraints:
+                - maxSkew: 1
+                  topologyKey: topology.kubernetes.io/zone
+                  whenUnsatisfiable: ScheduleAnyway
+                  labelSelector:
+                    matchLabels:
+                      cnpg.io/cluster: {{ .safeName }}
+                      cnpg.io/podRole: instance
+              {{- end }}
               storage:
                 size: {{ .plan.storageSize }}
               postgresql:
@@ -219,11 +235,14 @@ definitions:
             providerDisplayName: "CloudNativePG"
             documentationUrl: "https://cloudnative-pg.io/documentation/"
             supportUrl: "https://github.com/cloudnative-pg/cloudnative-pg/issues"
+          # Plan-Namen einheitlich: dev = 1 Knoten, prod = 3 Knoten. Die IDs tragen
+          # noch die alten Namen small/large und bleiben so - Cloud Foundry findet
+          # bestehende Instanzen ueber die ID, der Name ist nur Anzeige.
           plans:
             - id: plan-small-0000-0000-000000000001
-              name: small
+              name: dev
               metadata:
-                displayName: "Small"
+                displayName: "Dev"
                 bullets:
                   - "1 Instanz, kein Failover"
                   - "PostgreSQL 18, wahlweise 17 oder 19 (majorVersion)"
@@ -246,7 +265,7 @@ definitions:
               # ueberschreibt den gleichnamigen Planwert; alles Uebrige bleibt.
               allowedParameters: [storageSize, majorVersion]
               # Erlaubt heisst nicht unbegrenzt. Ohne diese Grenze liesse sich der
-              # Plan "small" mit 10Ti provisionieren, und der Betreiber saehe es an
+              # Plan "dev" mit 10Ti provisionieren, und der Betreiber saehe es an
               # der Rechnung. Steht auch als Plan-Schema im Katalog.
               #
               # Das Versionsfenster: die neueste Major und die zwei davor. Drei
@@ -272,15 +291,15 @@ definitions:
                 version: "1.0.0"
                 description: "Image aus dem Katalog des Betreibers, Vorgabe PostgreSQL 18; Major waehlbar ueber majorVersion. Instanzen ohne gesetzte majorVersion folgen der Vorgabe - ein Major-Wechsel haelt die Datenbank rund eine Minute an."
             - id: plan-large-0000-0000-000000000002
-              name: large
+              name: prod
               metadata:
-                displayName: "Large"
+                displayName: "Prod"
                 bullets:
-                  - "3 Instanzen mit Failover"
+                  - "3 Instanzen mit Failover, moeglichst auf 3 Zonen verteilt"
                   - "PostgreSQL 18, wahlweise 17 oder 19 (majorVersion)"
                   - "10Gi Speicher, bis 50Gi einstellbar"
                   - "Loeschen laesst die Daten stehen"
-              description: "HA, 3 instances, 10Gi storage, PostgreSQL 17/18/19. Deleting the service keeps the data."
+              description: "HA, 3 instances spread across zones where available, 10Gi storage, PostgreSQL 17/18/19. Deleting the service keeps the data."
               params:
                 storageSize: 10Gi
                 instances: 3
@@ -349,6 +368,19 @@ definitions:
                 name: postgresql
                 major: {{ .plan.majorVersion }}
               instances: {{ .plan.instances }}
+              {{- if ne (print .plan.instances) "1" }}
+              # Moeglichst je Zone eine Instanz. ScheduleAnyway statt DoNotSchedule:
+              # ohne Zonen-Label an den Knoten bliebe die Instanz sonst haengen.
+              # Verschiedene Knoten bevorzugt CloudNativePG schon von sich aus.
+              topologySpreadConstraints:
+                - maxSkew: 1
+                  topologyKey: topology.kubernetes.io/zone
+                  whenUnsatisfiable: ScheduleAnyway
+                  labelSelector:
+                    matchLabels:
+                      cnpg.io/cluster: {{ .safeName }}
+                      cnpg.io/podRole: instance
+              {{- end }}
               storage:
                 size: {{ .plan.storageSize }}
 
@@ -403,10 +435,10 @@ definitions:
               metadata:
                 displayName: "Prod"
                 bullets:
-                  - "3 Knoten, jeder Cluster-Manager und Datenknoten"
+                  - "3 Knoten, jeder Cluster-Manager und Datenknoten, moeglichst auf 3 Zonen verteilt"
                   - "20Gi Speicher je Knoten, bis 100Gi einstellbar"
                   - "Loeschen laesst die Daten stehen"
-              description: "3-node HA cluster, 20Gi storage per node. Deleting the service keeps the data."
+              description: "3-node HA cluster spread across zones where available, 20Gi storage per node. Deleting the service keeps the data."
               params:
                 replicas: 3
                 storageSize: 20Gi
@@ -454,6 +486,18 @@ definitions:
               nodePools:
                 - component: nodes
                   replicas: {{ .plan.replicas }}
+                  {{- if ne (print .plan.replicas) "1" }}
+                  # Moeglichst je Zone ein Knoten, weich aus demselben Grund wie bei
+                  # cnpg-postgresql. Verschiedene Kubernetes-Knoten bevorzugt der
+                  # Operator schon von sich aus.
+                  topologySpreadConstraints:
+                    - maxSkew: 1
+                      topologyKey: topology.kubernetes.io/zone
+                      whenUnsatisfiable: ScheduleAnyway
+                      labelSelector:
+                        matchLabels:
+                          opensearch.org/opensearch-cluster: {{ .safeName }}
+                  {{- end }}
                   # In Anfuehrungszeichen: sonst wuerde ein Wert wie 1024 als YAML-Zahl
                   # im CR landen. Die Untergrenze in parameterLimits haelt -1Gi oder 0 fern.
                   diskSize: "{{ .plan.storageSize }}"
@@ -570,10 +614,10 @@ definitions:
               metadata:
                 displayName: "Prod"
                 bullets:
-                  - "3 Knoten im Quorum"
+                  - "3 Knoten im Quorum, moeglichst auf 3 Zonen verteilt"
                   - "10Gi Speicher, bis 50Gi einstellbar"
                   - "Loeschen laesst die Daten stehen"
-              description: "3-node HA cluster, 10Gi storage. Deleting the service keeps the data."
+              description: "3-node HA cluster spread across zones where available, 10Gi storage. Deleting the service keeps the data."
               params:
                 replicas: 3
                 storageSize: 10Gi
@@ -598,6 +642,20 @@ definitions:
                 osb.io/instance-id: {{ .instanceID }}
             spec:
               replicas: {{ .plan.replicas }}
+              {{- if ne (print .plan.replicas) "1" }}
+              # Ueber die Zonen verteilt der Operator von sich aus (weich, Vorgabe
+              # im StatefulSet, geprueft an v2.23.3). Verschiedene Knoten bevorzugt
+              # er nicht, deshalb steht das hier.
+              affinity:
+                podAntiAffinity:
+                  preferredDuringSchedulingIgnoredDuringExecution:
+                    - weight: 100
+                      podAffinityTerm:
+                        topologyKey: kubernetes.io/hostname
+                        labelSelector:
+                          matchLabels:
+                            app.kubernetes.io/name: {{ .safeName }}
+              {{- end }}
               resources:
                 requests:
                   cpu: 250m

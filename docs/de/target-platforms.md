@@ -149,7 +149,7 @@ UAA, Diego, gorouter. Was dort nachgewiesen ist:
 | Parameter-Update über die Plattform | `cf update-service -c` erreicht den Broker als `PATCH`, und die Ressource des Operators ändert sich wirklich |
 | Nicht zugesagter Planwechsel | der Cloud Controller lehnt selbst ab (`ServicePlanNotUpdateable`), ohne den Broker zu fragen — die plan-genaue Zusage wird also gelesen |
 | Upgrade-Pfad vollständig | ein Plan mit `maintenanceInfo` erscheint als `upgrade available`, `cf upgrade-service` löst aus, danach steht die Instanz auf dem neuen Stand |
-| Generic Engine Ende zu Ende | `cf create-service cnpg-postgresql large` erzeugt einen echten CloudNativePG-Cluster (3 Instanzen, 10Gi); `psql` im Pod antwortet, Credentials aus dem Operator-Secret |
+| Generic Engine Ende zu Ende | `cf create-service cnpg-postgresql prod` erzeugt einen echten CloudNativePG-Cluster (3 Instanzen, 10Gi); `psql` im Pod antwortet, Credentials aus dem Operator-Secret |
 | Mehrteiliges Manifest Ende zu Ende | `cnpg-pgvector` legt Cluster **und** `Database` an; `status.extensions[vector].applied=true`, in der Datenbank `pg_extension` = `vector 0.8.1` auf PostgreSQL 18.6, ein `<->`-Vergleich liefert den Nachbarn |
 | Neustart-Persistenz | Instanzen und Bindings überleben Kill und Rescheduling |
 | Asynchrones Provision | `202` mit `operation`, `last_operation` meldet `in progress` bis der Operator fertig ist, danach `succeeded`; ohne `accepts_incomplete=true` antwortet der Broker `422 AsyncRequired` |

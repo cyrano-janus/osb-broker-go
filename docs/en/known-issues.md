@@ -169,7 +169,7 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
 
    **The plan change is possible and is not promised.** The promise sits on each
    plan and applies to the plan an instance *leaves* — that is where the needed
-   direction comes from: leaving the small plan is safe, leaving the large one
+   direction comes from: leaving the dev plan is safe, leaving the prod one
    would shrink storage that CloudNativePG cannot shrink, and would cost the
    instance its deletion guard. No shipped definition sets `planUpdateable`,
    because no transition is proven against a running operator; until then the

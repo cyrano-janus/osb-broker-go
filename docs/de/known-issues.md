@@ -171,8 +171,8 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
 
    **Der Planwechsel ist möglich und wird nicht zugesagt.** Die Zusage steht je
    Plan und gilt dem Plan, den eine Instanz *verlässt* — darin liegt die
-   Richtung, die es braucht: aus dem kleinen Plan heraus ist der Wechsel
-   sicher, aus dem großen heraus schrumpfte der Speicher, den CloudNativePG
+   Richtung, die es braucht: aus dem dev-Plan heraus ist der Wechsel
+   sicher, aus dem prod-Plan heraus schrumpfte der Speicher, den CloudNativePG
    nicht schrumpfen lässt, und die Instanz verlöre ihren Löschschutz. Keine
    ausgelieferte Definition setzt `planUpdateable`, weil kein Übergang gegen
    einen laufenden Operator belegt ist; bis dahin bleibt der Wechsel `422`.

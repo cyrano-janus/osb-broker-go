@@ -13,7 +13,7 @@ costs. The decision behind it is [ADR 0012](adr/0012-postgres-version-window.md)
 |---|---|
 | Which versions | the newest major and the two before it, today **17, 18, 19** |
 | Default | the second newest, today **18** |
-| How to choose | `cf create-service cnpg-postgresql small db -c '{"majorVersion":"19"}'` |
+| How to choose | `cf create-service cnpg-postgresql dev db -c '{"majorVersion":"19"}'` |
 | How to move | `cf update-service db -c '{"majorVersion":"19"}'` — upwards only |
 | Who maintains the minor | the operator of the platform, rolling, without the owner's involvement |
 | What `cnpg-pgvector` does | stays bound to PostgreSQL 18 as long as there is no pgvector image for 19 |
@@ -22,7 +22,7 @@ The bound is a `oneOf` in the definition and therefore an `enum` in the
 plan schema of the catalogue. A major outside the window is a `400`:
 
 ```
-parameter "majorVersion" in plan "small" must be one of [17, 18, 19], got "16"
+parameter "majorVersion" in plan "dev" must be one of [17, 18, 19], got "16"
 ```
 
 ## Who decides what
@@ -84,10 +84,10 @@ via `cf update-service`:
 
 | Instance | Data | Instances | Jump | Downtime until the primary | until all replicas are up |
 |---|---|---|---|---|---|
-| small | 16 MB | 1 | 17 → 18 | 51 s | — |
-| small | 16 MB | 1 | 18 → 19 | 51 s | — |
-| small, 5Gi | 1.5 GB | 1 | 17 → 18 | 56 s | — |
-| large | 456 MB | 3 | 17 → 18 | 50 s | 94 s |
+| dev | 16 MB | 1 | 17 → 18 | 51 s | — |
+| dev | 16 MB | 1 | 18 → 19 | 51 s | — |
+| dev, 5Gi | 1.5 GB | 1 | 17 → 18 | 56 s | — |
+| prod | 456 MB | 3 | 17 → 18 | 50 s | 94 s |
 
 The upgrade job itself takes about 30 seconds in every case; the rest is
 shutting down and coming up. For comparison, the two operations that are not
