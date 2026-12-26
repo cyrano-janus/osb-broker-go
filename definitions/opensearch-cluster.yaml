@@ -16,7 +16,12 @@ spec:
       displayName: "OpenSearch"
       longDescription: >-
         Ein OpenSearch-Cluster, betrieben vom OpenSearch Kubernetes Operator.
-        Volltextsuche und Analyse ueber HTTPS mit Basic Auth.
+        Volltextsuche und Analyse ueber HTTPS mit Basic Auth. Die Major-Version
+        waehlt der Besitzer der Instanz: 2 oder 3 ueber den Parameter
+        majorVersion, Vorgabe ist 2. Der Wechsel von 2 auf 3 ist ein Update der
+        Instanz (cf update-service -c '{"majorVersion":"3"}') und laeuft nach
+        der Erfolgsmeldung noch einige Minuten weiter. Einen Weg zurueck gibt es
+        nicht, auch nicht waehrend des Wechsels: vorher sichern.
       providerDisplayName: "OpenSearch Project"
       documentationUrl: "https://docs.opensearch.org/latest/"
       supportUrl: "https://github.com/opensearch-project/opensearch-k8s-operator/issues"
@@ -27,41 +32,47 @@ spec:
           displayName: "Dev"
           bullets:
             - "1 Knoten, kein Failover"
+            - "OpenSearch 2, wahlweise 3 (majorVersion)"
             - "5Gi Speicher, bis 20Gi einstellbar"
             - "Loeschen entfernt die Daten"
         description: "Single node, 5Gi storage"
         params:
           replicas: 1
           storageSize: 5Gi
-        allowedParameters: [storageSize]
+          majorVersion: "2"
+        allowedParameters: [storageSize, majorVersion]
         # 1.0.0: erster Stand, die Version des Dienstes steht in der Beschreibung.
         maintenanceInfo:
           version: "1.0.0"
-          description: "OpenSearch 2.19.9. Ein Upgrade startet die Knoten nacheinander neu, bei dev mit kurzer Unterbrechung."
+          description: "OpenSearch 2.19.9, mit majorVersion 3 OpenSearch 3.10.1. Ein Upgrade startet die Knoten nacheinander neu, bei dev mit kurzer Unterbrechung."
         parameterLimits:
           storageSize: {min: 1Gi, max: 20Gi}
+          majorVersion: {oneOf: ["2", "3"]}
       - id: 30200032-100e-469a-a45f-6c2986a475bf
         name: prod
         metadata:
           displayName: "Prod"
           bullets:
             - "3 Knoten, jeder Cluster-Manager und Datenknoten, moeglichst auf 3 Zonen verteilt"
+            - "OpenSearch 2, wahlweise 3 (majorVersion)"
             - "20Gi Speicher je Knoten, bis 100Gi einstellbar"
             - "Loeschen laesst die Daten stehen"
         description: "3-node HA cluster spread across zones where available, 20Gi storage per node. Deleting the service keeps the data."
         params:
           replicas: 3
           storageSize: 20Gi
+          majorVersion: "2"
         parameterLimits:
           storageSize: {min: 1Gi, max: 100Gi}
+          majorVersion: {oneOf: ["2", "3"]}
         # Wie bei RabbitMQ prod: die Instanz wird aufgegeben, der Cluster
         # bleibt stehen und ist ueber osb.io/retained-instance auffindbar.
         retainOnDeprovision: true
-        allowedParameters: [storageSize]
+        allowedParameters: [storageSize, majorVersion]
         # 1.0.0: erster Stand, die Version des Dienstes steht in der Beschreibung.
         maintenanceInfo:
           version: "1.0.0"
-          description: "OpenSearch 2.19.9. Ein Upgrade startet die Knoten nacheinander neu, bei dev mit kurzer Unterbrechung."
+          description: "OpenSearch 2.19.9, mit majorVersion 3 OpenSearch 3.10.1. Ein Upgrade startet die Knoten nacheinander neu, bei dev mit kurzer Unterbrechung."
 
   provision:
     apiVersion: opensearch.org/v1
@@ -85,7 +96,10 @@ spec:
       spec:
         general:
           serviceName: {{ .safeName }}
-          version: "2.19.9"
+          # Der Besitzer waehlt die Major, der Betreiber den Patch-Stand. Wer
+          # hier hebt, hebt auch maintenanceInfo. Einen Rueckschritt lehnt der
+          # Webhook des Operators ab.
+          version: "{{ if eq (print .plan.majorVersion) "3" }}3.10.1{{ else }}2.19.9{{ end }}"
           httpPort: 9200
           persistentVolumeClaimRetentionPolicy:
             whenDeleted: Delete
