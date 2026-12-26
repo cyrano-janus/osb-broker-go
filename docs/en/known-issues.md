@@ -162,10 +162,12 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
    are gone; a one-shot check on demand would be the way to get them back
    without getting the timer back.
 
-   **No shipped definition names a state.** Without `maintenanceInfo` on a plan
-   there is nothing to compare, and `cf services` never shows an upgrade. A state
-   is a promise about the rendered output — it belongs on a definition whose
-   transitions are proven.
+   **Four of the five definitions name a state**, `seaweedfs-s3` does not: there
+   the version belongs to the platform's shared storage, not to the instance. No
+   automated test runs an upgrade against a live operator; whoever raises a state
+   proves the transition before rolling it out. There is no way back everywhere:
+   the OpenSearch operator refuses a downgrade, and the pgvector extension has
+   none.
 
    **The plan change is possible and is not promised.** The promise sits on each
    plan and applies to the plan an instance *leaves* — that is where the needed
