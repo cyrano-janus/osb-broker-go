@@ -64,10 +64,14 @@ Definition hat sieben Grenzen:
 - **Zwei Major-Versionen, nur aufwärts.** Der Besitzer wählt mit
   `majorVersion` `2` (Vorgabe, 2.19.9) oder `3` (3.10.1); den Patch-Stand legt
   die Definition fest. Von 2 nach 3 geht es mit
-  `cf update-service <name> -c '{"majorVersion":"3"}'`. Den Rückweg lehnt der
-  Webhook des Operators ab; der Broker reicht den Grund durch, aber als `500`,
-  weil Kubernetes dafür keinen eigenen Fehlertyp hat. Der Broker sichert vor
-  dem Wechsel nichts. Was sich in 3 ändert, steht in den
+  `cf update-service <name> -c '{"majorVersion":"3"}'`. Das
+  Update meldet sofort Erfolg, der Operator tauscht die Knoten danach noch
+  minutenlang. Nach dem Wechsel lehnt der Webhook des Operators den Rückweg ab;
+  der Broker reicht den Grund durch, aber als `500`, weil Kubernetes ihn als
+  „Forbidden“ meldet wie fehlende Rechte. **Während** des Wechsels lässt der
+  Webhook den Rückweg zu: dann nicht auf `2` zurückstellen, vermutlich starten
+  schon gehobene Knoten sonst nicht mehr (nicht gemessen). Der Broker sichert
+  vor dem Wechsel nichts. Was sich in 3 ändert, steht in den
   [Breaking Changes](https://docs.opensearch.org/latest/breaking-changes/).
 - **Ein Zugang je Instanz.** Alle Bindings teilen das Admin-Secret
   `<name>-admin-password`. Ein einzelnes Binding lässt sich weder sperren noch

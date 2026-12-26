@@ -69,3 +69,14 @@ func TestOpenSearch_MajorWaehlbar(t *testing.T) {
 		})
 	}
 }
+
+// Wer auf 3 steht und nur den Speicher aendert, bleibt auf 3. Fiele die Major
+// auf die Vorgabe zurueck, waere jede Aenderung ein Rueckschritt.
+func TestOpenSearch_TeilUpdateBehaeltDieMajor(t *testing.T) {
+	sd := loadShippedDefinition(t, "opensearch-cluster")
+	merged := overlay(map[string]interface{}{"majorVersion": "3"}, map[string]interface{}{"storageSize": "10Gi"})
+	out, err := RenderProvision(sd, "inst-1", sd.Spec.Offering.Plans[0].Params, merged)
+	require.NoError(t, err)
+	assert.Regexp(t, `version: "3\.`, out)
+	assert.Contains(t, out, `diskSize: "10Gi"`)
+}

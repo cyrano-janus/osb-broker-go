@@ -19,8 +19,9 @@ spec:
         Volltextsuche und Analyse ueber HTTPS mit Basic Auth. Die Major-Version
         waehlt der Besitzer der Instanz: 2 oder 3 ueber den Parameter
         majorVersion, Vorgabe ist 2. Der Wechsel von 2 auf 3 ist ein Update der
-        Instanz (cf update-service -c '{"majorVersion":"3"}'), ein Weg zurueck
-        besteht nicht.
+        Instanz (cf update-service -c '{"majorVersion":"3"}') und laeuft nach
+        der Erfolgsmeldung noch einige Minuten weiter. Einen Weg zurueck gibt es
+        nicht, auch nicht waehrend des Wechsels: vorher sichern.
       providerDisplayName: "OpenSearch Project"
       documentationUrl: "https://docs.opensearch.org/latest/"
       supportUrl: "https://github.com/opensearch-project/opensearch-k8s-operator/issues"

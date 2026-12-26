@@ -63,9 +63,13 @@ checked, not the TLS login. The definition has seven limits:
 - **Two major versions, upwards only.** The owner chooses `2` (default, 2.19.9)
   or `3` (3.10.1) with `majorVersion`; the definition fixes the patch level.
   `cf update-service <name> -c '{"majorVersion":"3"}'` moves from 2 to 3. The
-  operator's webhook refuses the way back; the broker passes the reason on, but
-  as `500`, because Kubernetes has no error type of its own for it. The broker
-  takes no backup before the change. What changes in 3 is listed under
+  update reports success at once, while the operator goes on replacing nodes for
+  minutes. After the change the operator's webhook refuses the way back; the
+  broker passes the reason on, but as `500`, because Kubernetes reports it as
+  "Forbidden", just like missing rights. **During** the change the webhook
+  allows the way back: do not set `2` again then, nodes already raised would
+  presumably no longer start (not measured). The broker takes no backup before
+  the change. What changes in 3 is listed under
   [Breaking Changes](https://docs.opensearch.org/latest/breaking-changes/).
 - **One credential per instance.** All bindings share the admin secret
   `<name>-admin-password`. A single binding can be neither revoked nor
