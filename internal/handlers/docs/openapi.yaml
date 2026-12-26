@@ -464,7 +464,7 @@ components:
           example: BadRequest
         description:
           type: string
-          example: parameter "foo" is not allowed in plan "small"
+          example: parameter "foo" is not allowed in plan "dev"
     Context:
       type: object
       description: Platform context (CF platform puts space/org GUIDs here). The broker maps space_guid

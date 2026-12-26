@@ -31,11 +31,14 @@ spec:
       providerDisplayName: "CloudNativePG"
       documentationUrl: "https://github.com/pgvector/pgvector#getting-started"
       supportUrl: "https://github.com/cloudnative-pg/cloudnative-pg/issues"
+    # Plan-Namen einheitlich: dev = 1 Knoten, prod = 3 Knoten. Die IDs tragen
+    # noch die alten Namen small/large und bleiben so - Cloud Foundry findet
+    # bestehende Instanzen ueber die ID, der Name ist nur Anzeige.
     plans:
       - id: plan-pgvector-small-0000-000000000001
-        name: small
+        name: dev
         metadata:
-          displayName: "Small"
+          displayName: "Dev"
           bullets:
             - "1 Instanz, kein Failover"
             - "pgvector 0.8.1 in der Datenbank app aktiviert"
@@ -52,15 +55,15 @@ spec:
         parameterLimits:
           storageSize: {max: 20Gi}
       - id: plan-pgvector-large-0000-000000000002
-        name: large
+        name: prod
         metadata:
-          displayName: "Large"
+          displayName: "Prod"
           bullets:
-            - "3 Instanzen mit Failover"
+            - "3 Instanzen mit Failover, moeglichst auf 3 Zonen verteilt"
             - "pgvector 0.8.1 in der Datenbank app aktiviert"
             - "50Gi Speicher, bis 200Gi einstellbar"
             - "Loeschen laesst die Daten stehen"
-        description: "HA, 3 instances, 50Gi storage, pgvector enabled. Deleting the service keeps the data."
+        description: "HA, 3 instances spread across zones where available, 50Gi storage, pgvector enabled. Deleting the service keeps the data."
         params:
           storageSize: 50Gi
           instances: 3
@@ -100,6 +103,19 @@ spec:
       spec:
         imageName: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie
         instances: {{ .plan.instances }}
+        {{- if ne (print .plan.instances) "1" }}
+        # Moeglichst je Zone eine Instanz. ScheduleAnyway statt DoNotSchedule:
+        # ohne Zonen-Label an den Knoten bliebe die Instanz sonst haengen.
+        # Verschiedene Knoten bevorzugt CloudNativePG schon von sich aus.
+        topologySpreadConstraints:
+          - maxSkew: 1
+            topologyKey: topology.kubernetes.io/zone
+            whenUnsatisfiable: ScheduleAnyway
+            labelSelector:
+              matchLabels:
+                cnpg.io/cluster: {{ .safeName }}
+                cnpg.io/podRole: instance
+        {{- end }}
         storage:
           size: {{ .plan.storageSize }}
         postgresql:

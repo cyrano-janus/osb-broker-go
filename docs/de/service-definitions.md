@@ -95,8 +95,19 @@ schlimmer als einer, der gar nicht startet.
 | `metadata` | nein | **Der Anzeigeblock des Plans.** Siehe unten. |
 
 **Der Typ eines `params`-Wertes zählt.** YAML liest `1` als Zahl und `1Gi` als
-Zeichenkette. Ein Template wie `{{ if eq .plan.replicas 1 }}` vergleicht
-typsicher und schlägt fehl, wenn der Wert als `1.0` notiert wurde.
+Zeichenkette. Zahlen kommen im Template als `float64` an, deshalb scheitert
+`{{ if eq .plan.replicas 1 }}` mit „incompatible types for comparison".
+Unabhängig vom Typ vergleicht `{{ if eq (print .plan.replicas) "1" }}`.
+
+**Plan-Namen sind einheitlich: `dev` ist ein Knoten, `prod` sind drei.** Das
+gilt für jeden Dienst, der je Instanz einen eigenen Cluster anlegt.
+`prod` verteilt die Knoten möglichst auf drei Verfügbarkeitszonen
+(`topology.kubernetes.io/zone`), mit `ScheduleAnyway`: ohne Zonen-Labels läuft
+die Instanz trotzdem, nur eben nicht über Zonen verteilt. Ausgenommen ist
+`seaweedfs-s3`: dort ist ein Plan ein Bucket in einem gemeinsamen Speicher mit
+einem Knoten. Es gibt deshalb `dev` und `standard-retain`, aber noch kein `prod`.
+Ein Plan-Name darf sich ändern, die Plan-ID nie — deshalb tragen die IDs von
+PostgreSQL und pgvector noch `small` und `large`.
 
 **`allowedParameters` ist die Freigabeliste, und sie gilt auf beiden Wegen.**
 Ein Schlüssel aus der Liste überschreibt im Template den gleichnamigen
@@ -106,19 +117,19 @@ nimmt keine Benutzerparameter.
 
 ```yaml
 - id: plan-small-0000-0000-000000000001
-  name: small
+  name: dev
   params:
     storageSize: 1Gi      # Vorgabe
     instances: 1          # nicht überschreibbar
   allowedParameters: [storageSize]
 ```
 
-`cf create-service pg small db -c '{"storageSize":"5Gi"}'` rendert damit
-`5Gi`, `cf create-service pg small db` rendert `1Gi`, und
+`cf create-service pg dev db -c '{"storageSize":"5Gi"}'` rendert damit
+`5Gi`, `cf create-service pg dev db` rendert `1Gi`, und
 `-c '{"instances":3}'` ist `400`.
 
 **`parameterLimits` macht aus „darf setzen" ein Kontingent.** Ohne Grenzen
-beschreibt ein Plan seine Größen, erzwingt sie aber nicht: der Plan `small` mit
+beschreibt ein Plan seine Größen, erzwingt sie aber nicht: der Plan `dev` mit
 1Gi ließe sich mit `10Ti` provisionieren, und der Betreiber sähe es an der
 Rechnung.
 
@@ -165,7 +176,7 @@ entscheidet der Plan.**
 
 ```yaml
 - id: plan-large-0000-0000-000000000002
-  name: large
+  name: prod
   description: "HA, 3 Instanzen. Deleting the service keeps the data."
   retainOnDeprovision: true
 ```
@@ -245,7 +256,7 @@ ist kein Wechsel, und ein `PATCH` ohne `plan_id` bleibt unberührt —
 ist.
 
 **Die Zusage hat eine Richtung, und sie steht am Plan.** Beide Risiken oben
-hängen am *großen* Plan: aus ihm heraus schrumpfte der Speicher, und aus ihm
+hängen am *prod*-Plan: aus ihm heraus schrumpfte der Speicher, und aus ihm
 heraus verlöre die Instanz ihren Löschschutz. In die andere Richtung ist
 derselbe Wechsel harmlos. Ein einzelnes Flag am Angebot kann das nicht
 ausdrücken — ein Flag am Plan schon:
@@ -253,11 +264,11 @@ ausdrücken — ein Flag am Plan schon:
 ```yaml
 plans:
   - id: …
-    name: small
-    planUpdateable: true      # aus small heraus: ja
+    name: dev
+    planUpdateable: true      # aus dev heraus: ja
   - id: …
-    name: large
-    retainOnDeprovision: true # aus large heraus: nein (ohne Angabe, Vorgabe false)
+    name: prod
+    retainOnDeprovision: true # aus prod heraus: nein (ohne Angabe, Vorgabe false)
 ```
 
 Maßgeblich ist der Plan, auf dem die Instanz **heute** liegt, nicht das Ziel.
@@ -282,7 +293,7 @@ Protokoll, und er dreht die Richtung um: der Broker **bietet an**, der Besitzer
 ```yaml
 plans:
   - id: …
-    name: small
+    name: dev
     maintenanceInfo:
       version: "1.4.0"                       # Semver 2.0, Pflicht
       description: "PostgreSQL 18.6, rollierender Neustart"
@@ -575,10 +586,10 @@ spec:
     tags: [postgresql, database, cnpg]
     plans:
       - id: plan-small-0000-0000-000000000001
-        name: small
+        name: dev
         params: { storageSize: 1Gi, instances: 1 }
       - id: plan-large-0000-0000-000000000002
-        name: large
+        name: prod
         params: { storageSize: 10Gi, instances: 3 }
 
   provision:
@@ -605,7 +616,7 @@ spec:
     credentialsFromSecret: "{{ .safeName }}-app"   # Namenskonvention von CNPG
 ```
 
-Wirkung: `cf create-service cnpg-postgresql large mydb` legt einen `Cluster`
+Wirkung: `cf create-service cnpg-postgresql prod mydb` legt einen `Cluster`
 namens `osb-<instanz-guid>` im Space-Namespace an, drei Instanzen, 10Gi.
 `cf create-service-key` reicht **alle** Schlüssel des Secrets `osb-<guid>-app`
 durch — bei CNPG sind das `username`, `password`, `host`, `port`, `dbname`,
@@ -685,7 +696,7 @@ sie ein Mensch, bevor er sie überschreitet.
 ## Der Stand einer Instanz gegenüber ihrem Plan
 
 Der Broker liest die Definitionen **beim Start**. Eine geänderte Definition
-fasst deshalb von sich aus nur neue Instanzen an: wer den Plan `small` von 1Gi
+fasst deshalb von sich aus nur neue Instanzen an: wer den Plan `dev` von 1Gi
 auf 2Gi hebt, hebt ihn für die nächste Instanz und lässt die laufenden stehen.
 
 **Der Weg für die laufenden ist [`maintenanceInfo`](#maintenanceinfo--einen-neuen-stand-anbieten-statt-ihn-zu-verhängen)**, nicht ein Zeitgeber

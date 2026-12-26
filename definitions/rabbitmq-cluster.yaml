@@ -45,10 +45,10 @@ spec:
         metadata:
           displayName: "Prod"
           bullets:
-            - "3 Knoten im Quorum"
+            - "3 Knoten im Quorum, moeglichst auf 3 Zonen verteilt"
             - "10Gi Speicher, bis 50Gi einstellbar"
             - "Loeschen laesst die Daten stehen"
-        description: "3-node HA cluster, 10Gi storage. Deleting the service keeps the data."
+        description: "3-node HA cluster spread across zones where available, 10Gi storage. Deleting the service keeps the data."
         params:
           replicas: 3
           storageSize: 10Gi
@@ -73,6 +73,20 @@ spec:
           osb.io/instance-id: {{ .instanceID }}
       spec:
         replicas: {{ .plan.replicas }}
+        {{- if ne (print .plan.replicas) "1" }}
+        # Ueber die Zonen verteilt der Operator von sich aus (weich, Vorgabe
+        # im StatefulSet, geprueft an v2.23.3). Verschiedene Knoten bevorzugt
+        # er nicht, deshalb steht das hier.
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: {{ .safeName }}
+        {{- end }}
         resources:
           requests:
             cpu: 250m

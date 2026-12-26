@@ -66,7 +66,7 @@ bekannten Minen in [known-issues.md](docs/de/known-issues.md).
 
 | Punkt | Woran es hängt |
 |---|---|
-| `planUpdateable` an `cnpg-postgresql` | Nur die Zusage in der Definition fehlt; `small → large` ist gegen echtes CAPI belegt. Heute entscheidbar |
+| `planUpdateable` an `cnpg-postgresql` | Nur die Zusage in der Definition fehlt; `dev → prod` ist gegen echtes CAPI belegt. Heute entscheidbar |
 | Asynchrones Update | Beim Major-Wechsel meldet CF `update succeeded` nach 6 s, die Datenbank steht noch 45 s. Der Broker antwortet synchron; `202` plus `last_operation` ist der Weg des Protokolls |
 | Wartungsfenster im Katalog | Bei großen Instanzen mit Replikas dauert das Neuklonen Stunden, der Katalog sagt „rund eine Minute" |
 | `cnpg-pgvector` ohne Versionsfenster | Es gibt kein pgvector-Image für PostgreSQL 19 (ghcr.io, 2026-11-22) |
@@ -138,7 +138,7 @@ make broker      # Image bauen, in kind laden, per Helm ausrollen
 make register    # bei Cloud Foundry registrieren
 
 cf marketplace
-cf create-service cnpg-postgresql small meine-db
+cf create-service cnpg-postgresql dev meine-db
 cf create-service-key meine-db k1
 ```
 

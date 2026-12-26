@@ -14,7 +14,7 @@ was ein Wechsel kostet. Die Entscheidung dahinter steht in
 |---|---|
 | Welche Versionen | die neueste Major und die zwei davor, heute **17, 18, 19** |
 | Vorgabe | die zweitneueste, heute **18** |
-| Wie wählen | `cf create-service cnpg-postgresql small db -c '{"majorVersion":"19"}'` |
+| Wie wählen | `cf create-service cnpg-postgresql dev db -c '{"majorVersion":"19"}'` |
 | Wie wechseln | `cf update-service db -c '{"majorVersion":"19"}'` — nur aufwärts |
 | Wer pflegt die Nebenversion | der Betreiber, rollierend, ohne Zutun des Besitzers |
 | Was `cnpg-pgvector` tut | bleibt an PostgreSQL 18 gebunden, solange es kein pgvector-Image für 19 gibt |
@@ -23,7 +23,7 @@ Die Grenze steht als `oneOf` in der Definition und damit als `enum` im
 Plan-Schema des Katalogs. Eine Major außerhalb des Fensters ist `400`:
 
 ```
-parameter "majorVersion" in plan "small" must be one of [17, 18, 19], got "16"
+parameter "majorVersion" in plan "dev" must be one of [17, 18, 19], got "16"
 ```
 
 ## Wer entscheidet was
@@ -84,10 +84,10 @@ Gemessen am 2026-11-22 auf der Entwicklungsplattform, CloudNativePG 1.30.2,
 
 | Instanz | Daten | Instanzen | Sprung | Stillstand bis zum Primary | bis alle Replikas stehen |
 |---|---|---|---|---|---|
-| small | 16 MB | 1 | 17 → 18 | 51 s | — |
-| small | 16 MB | 1 | 18 → 19 | 51 s | — |
-| small, 5Gi | 1,5 GB | 1 | 17 → 18 | 56 s | — |
-| large | 456 MB | 3 | 17 → 18 | 50 s | 94 s |
+| dev | 16 MB | 1 | 17 → 18 | 51 s | — |
+| dev | 16 MB | 1 | 18 → 19 | 51 s | — |
+| dev, 5Gi | 1,5 GB | 1 | 17 → 18 | 56 s | — |
+| prod | 456 MB | 3 | 17 → 18 | 50 s | 94 s |
 
 Der Upgrade-Job selbst läuft in jedem Fall rund 30 Sekunden; der Rest ist
 Herunterfahren und Hochkommen. Zum Vergleich die beiden Vorgänge, die keinen

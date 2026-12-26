@@ -146,7 +146,7 @@ gorouter. What is demonstrated there:
 | Unpromised plan change | the Cloud Controller refuses it itself (`ServicePlanNotUpdateable`) without asking the broker — so the per-plan promise is read |
 | Full upgrade path | a plan with `maintenanceInfo` shows as `upgrade available`, `cf upgrade-service` triggers it, afterwards the instance carries the new state |
 | Multi-document manifest end to end | `cnpg-pgvector` creates a Cluster **and** a `Database`; `status.extensions[vector].applied=true`, in the database `pg_extension` shows `vector 0.8.1` on PostgreSQL 18.6, and a `<->` comparison returns the neighbour |
-| Generic engine end to end | `cf create-service cnpg-postgresql large` creates a real CloudNativePG cluster (3 instances, 10Gi); `psql` in the pod answers, credentials from the operator secret |
+| Generic engine end to end | `cf create-service cnpg-postgresql prod` creates a real CloudNativePG cluster (3 instances, 10Gi); `psql` in the pod answers, credentials from the operator secret |
 | Multi-document manifest end to end | `cnpg-pgvector` creates a Cluster **and** a `Database`; `status.extensions[vector].applied=true`, in the database `pg_extension` shows `vector 0.8.1` on PostgreSQL 18.6, and a `<->` comparison returns the neighbour |
 | Restart persistence | instances and bindings survive kill and rescheduling |
 | Asynchronous provisioning | `202` with `operation`, `last_operation` reports `in progress` until the operator is done, then `succeeded`; without `accepts_incomplete=true` the broker answers `422 AsyncRequired` |

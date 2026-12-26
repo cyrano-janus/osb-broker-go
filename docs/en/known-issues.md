@@ -169,7 +169,7 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
 
    **The plan change is possible and is not promised.** The promise sits on each
    plan and applies to the plan an instance *leaves* — that is where the needed
-   direction comes from: leaving the small plan is safe, leaving the large one
+   direction comes from: leaving the dev plan is safe, leaving the prod one
    would shrink storage that CloudNativePG cannot shrink, and would cost the
    instance its deletion guard. No shipped definition sets `planUpdateable`,
    because no transition is proven against a running operator; until then the
@@ -187,7 +187,7 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
      `AttachUserPolicy`, `UpdateUser`, `CreateUser`, `ListUsers`); it may only
      read itself (`GetUser`). An additional key therefore has the same rights
      as the instance key. It survives the unbind and became invalid with the
-     deletion of the instance in plan `standard`; in plan `standard-retain` the
+     deletion of the instance in plan `dev`; in plan `standard-retain` the
      identity stays and presumably the key with it (not measured). The
      platform does not see such keys (no object, no secret); a later rotation
      or keys per binding would have to close this, for instance through

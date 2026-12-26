@@ -30,11 +30,14 @@ spec:
       providerDisplayName: "CloudNativePG"
       documentationUrl: "https://cloudnative-pg.io/documentation/"
       supportUrl: "https://github.com/cloudnative-pg/cloudnative-pg/issues"
+    # Plan-Namen einheitlich: dev = 1 Knoten, prod = 3 Knoten. Die IDs tragen
+    # noch die alten Namen small/large und bleiben so - Cloud Foundry findet
+    # bestehende Instanzen ueber die ID, der Name ist nur Anzeige.
     plans:
       - id: plan-small-0000-0000-000000000001
-        name: small
+        name: dev
         metadata:
-          displayName: "Small"
+          displayName: "Dev"
           bullets:
             - "1 Instanz, kein Failover"
             - "PostgreSQL 18, wahlweise 17 oder 19 (majorVersion)"
@@ -57,7 +60,7 @@ spec:
         # ueberschreibt den gleichnamigen Planwert; alles Uebrige bleibt.
         allowedParameters: [storageSize, majorVersion]
         # Erlaubt heisst nicht unbegrenzt. Ohne diese Grenze liesse sich der
-        # Plan "small" mit 10Ti provisionieren, und der Betreiber saehe es an
+        # Plan "dev" mit 10Ti provisionieren, und der Betreiber saehe es an
         # der Rechnung. Steht auch als Plan-Schema im Katalog.
         #
         # Das Versionsfenster: die neueste Major und die zwei davor. Drei
@@ -83,15 +86,15 @@ spec:
           version: "1.0.0"
           description: "Image aus dem Katalog des Betreibers, Vorgabe PostgreSQL 18; Major waehlbar ueber majorVersion. Instanzen ohne gesetzte majorVersion folgen der Vorgabe - ein Major-Wechsel haelt die Datenbank rund eine Minute an."
       - id: plan-large-0000-0000-000000000002
-        name: large
+        name: prod
         metadata:
-          displayName: "Large"
+          displayName: "Prod"
           bullets:
-            - "3 Instanzen mit Failover"
+            - "3 Instanzen mit Failover, moeglichst auf 3 Zonen verteilt"
             - "PostgreSQL 18, wahlweise 17 oder 19 (majorVersion)"
             - "10Gi Speicher, bis 50Gi einstellbar"
             - "Loeschen laesst die Daten stehen"
-        description: "HA, 3 instances, 10Gi storage, PostgreSQL 17/18/19. Deleting the service keeps the data."
+        description: "HA, 3 instances spread across zones where available, 10Gi storage, PostgreSQL 17/18/19. Deleting the service keeps the data."
         params:
           storageSize: 10Gi
           instances: 3
@@ -111,9 +114,10 @@ spec:
         #
         # 1.0.0: Image aus dem ClusterImageCatalog statt Operator-Vorgabe,
         # Major als Parameter, Vorgabe 18.
+        # 1.1.0: Verteilung ueber die Zonen (topologySpreadConstraints).
         maintenanceInfo:
-          version: "1.0.0"
-          description: "Image aus dem Katalog des Betreibers, Vorgabe PostgreSQL 18; Major waehlbar ueber majorVersion. Instanzen ohne gesetzte majorVersion folgen der Vorgabe - ein Major-Wechsel haelt die Datenbank rund eine Minute an."
+          version: "1.1.0"
+          description: "Seit 1.1.0 moeglichst auf 3 Zonen verteilt; das Update startet die Instanzen nacheinander neu. Image aus dem Katalog des Betreibers, Vorgabe PostgreSQL 18; Major waehlbar ueber majorVersion. Instanzen ohne gesetzte majorVersion folgen der Vorgabe - ein Major-Wechsel haelt die Datenbank rund eine Minute an."
         # Ein Produktionsplan verliert seine Daten nicht auf einen
         # Tastendruck. Der Broker gibt die Instanz auf, der Cluster bleibt
         # stehen und traegt osb.io/retained-instance.
@@ -160,6 +164,19 @@ spec:
           name: postgresql
           major: {{ .plan.majorVersion }}
         instances: {{ .plan.instances }}
+        {{- if ne (print .plan.instances) "1" }}
+        # Moeglichst je Zone eine Instanz. ScheduleAnyway statt DoNotSchedule:
+        # ohne Zonen-Label an den Knoten bliebe die Instanz sonst haengen.
+        # Verschiedene Knoten bevorzugt CloudNativePG schon von sich aus.
+        topologySpreadConstraints:
+          - maxSkew: 1
+            topologyKey: topology.kubernetes.io/zone
+            whenUnsatisfiable: ScheduleAnyway
+            labelSelector:
+              matchLabels:
+                cnpg.io/cluster: {{ .safeName }}
+                cnpg.io/podRole: instance
+        {{- end }}
         storage:
           size: {{ .plan.storageSize }}
 
