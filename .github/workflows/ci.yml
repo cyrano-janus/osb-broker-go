@@ -64,7 +64,7 @@ jobs:
       - name: Add CNPG CRDs (idempotent)
         run: |
           kubectl apply --server-side --force-conflicts --field-manager=cnpg-crds \
-            -f https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.30.0/releases/cnpg-1.30.0.yaml
+            -f https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.30.3/releases/cnpg-1.30.3.yaml
           for i in $(seq 1 30); do
             N=$(kubectl get crd 2>/dev/null | grep -c cnpg || true)
             [ "$N" -ge 6 ] && break
@@ -76,7 +76,7 @@ jobs:
         run: |
           set -e
           curl -sSfL -o /tmp/cnpg.yaml \
-            https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.30.0/releases/cnpg-1.30.0.yaml
+            https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.30.3/releases/cnpg-1.30.3.yaml
           kubectl apply --server-side --force-conflicts --field-manager=cnpg -f /tmp/cnpg.yaml || true
           for i in $(seq 1 30); do
             N=$(kubectl get crd 2>/dev/null | grep -c cnpg || true)
@@ -274,7 +274,7 @@ jobs:
         run: |
           set -e
           kubectl apply --server-side --force-conflicts --field-manager=cnpg \
-            -f https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.30.0/releases/cnpg-1.30.0.yaml >/dev/null
+            -f https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.30.3/releases/cnpg-1.30.3.yaml >/dev/null
           kubectl wait --for condition=established --timeout=60s \
             crd/clusters.postgresql.cnpg.io crd/clusterimagecatalogs.postgresql.cnpg.io
           kubectl rollout status deployment/cnpg-controller-manager -n cnpg-system --timeout=240s

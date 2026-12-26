@@ -20,7 +20,7 @@ spec:
     metadata:
       displayName: "PostgreSQL + pgvector"
       longDescription: >-
-        Ein PostgreSQL-18-Cluster von CloudNativePG mit pgvector 0.8.1. Die
+        Ein PostgreSQL-18-Cluster von CloudNativePG mit pgvector 0.8.7. Die
         Erweiterung ist beim Provisionieren bereits aktiviert - CREATE
         EXTENSION ist nicht noetig, der Typ `vector` und die Operatoren
         `<->`, `<#>` und `<=>` stehen in der Datenbank `app` sofort zur
@@ -41,7 +41,7 @@ spec:
           displayName: "Dev"
           bullets:
             - "1 Instanz, kein Failover"
-            - "pgvector 0.8.1 in der Datenbank app aktiviert"
+            - "pgvector 0.8.7 in der Datenbank app aktiviert"
             - "5Gi Speicher, bis 20Gi einstellbar"
             - "Loeschen entfernt die Daten samt Indizes"
         description: "Single instance, 5Gi storage, pgvector enabled"
@@ -49,6 +49,10 @@ spec:
           storageSize: 5Gi
           instances: 1
         allowedParameters: [storageSize]
+        # 1.0.0: erster Stand, die Version des Dienstes steht in der Beschreibung.
+        maintenanceInfo:
+          version: "1.0.0"
+          description: "PostgreSQL 18 mit pgvector 0.8.7. Ein Upgrade startet die Datenbank neu, bei dev mit kurzer Unterbrechung."
         # Ein HNSW-Index liegt im Speicher und auf der Platte; Vektordaten
         # wachsen schneller als der Betreiber schaetzt. Die Grenze steht
         # deshalb hoeher als beim relationalen Plan gleichen Namens.
@@ -60,7 +64,7 @@ spec:
           displayName: "Prod"
           bullets:
             - "3 Instanzen mit Failover, moeglichst auf 3 Zonen verteilt"
-            - "pgvector 0.8.1 in der Datenbank app aktiviert"
+            - "pgvector 0.8.7 in der Datenbank app aktiviert"
             - "50Gi Speicher, bis 200Gi einstellbar"
             - "Loeschen laesst die Daten stehen"
         description: "HA, 3 instances spread across zones where available, 50Gi storage, pgvector enabled. Deleting the service keeps the data."
@@ -68,6 +72,10 @@ spec:
           storageSize: 50Gi
           instances: 3
         allowedParameters: [storageSize]
+        # 1.0.0: erster Stand, die Version des Dienstes steht in der Beschreibung.
+        maintenanceInfo:
+          version: "1.0.0"
+          description: "PostgreSQL 18 mit pgvector 0.8.7. Ein Upgrade startet die Datenbank neu, bei dev mit kurzer Unterbrechung."
         parameterLimits:
           storageSize: {max: 200Gi}
         retainOnDeprovision: true
@@ -122,7 +130,7 @@ spec:
           extensions:
             - name: pgvector
               image:
-                reference: ghcr.io/cloudnative-pg/pgvector:0.8.1-18-trixie
+                reference: ghcr.io/cloudnative-pg/pgvector:0.8.7-18-trixie
       ---
       apiVersion: postgresql.cnpg.io/v1
       kind: Database
@@ -139,6 +147,9 @@ spec:
         extensions:
           - name: vector
             ensure: present
+            # Mit Version: sonst bliebe eine bestehende Datenbank nach einem
+            # neuen Image auf dem alten Stand der Erweiterung.
+            version: "0.8.7"
 
   readiness:
     statusJSONPath: 'status.conditions.#(type=="Ready").status'

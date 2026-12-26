@@ -667,7 +667,7 @@ things you would otherwise only learn by looking:
 
 | What the developer needs to know | Where it lives |
 |---|---|
-| **Which versions.** PostgreSQL 18, pgvector 0.8.1 | `offering.metadata.longDescription` |
+| **Which versions.** PostgreSQL 18, pgvector 0.8.7 | `offering.metadata.longDescription` |
 | **What is already done.** `CREATE EXTENSION` has run; `vector` and `<->` are ready in `app` | same place |
 | **What it is not.** Not a second system — same credentials, same client library | same place |
 | **When not to take it.** No vectors needed means `cnpg-postgresql`; this offering is tied to PostgreSQL 18 | same place |
