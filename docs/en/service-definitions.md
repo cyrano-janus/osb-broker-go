@@ -104,8 +104,9 @@ as a string. Numbers reach the template as `float64`, so
 every service that creates its own cluster per instance. `prod` spreads the
 nodes across three availability zones where possible
 (`topology.kubernetes.io/zone`), with `ScheduleAnyway`: without zone labels the
-instance still runs, just not spread across zones. `seaweedfs-s3` is exempt,
-because a plan there is a bucket in shared storage. A plan name may change, the
+instance still runs, just not spread across zones. `seaweedfs-s3` is exempt:
+a plan there is a bucket in shared single-node storage, so it offers `dev` and
+`standard-retain` but no `prod` yet. A plan name may change, the
 plan ID never — which is why the PostgreSQL and pgvector IDs still say `small`
 and `large`.
 

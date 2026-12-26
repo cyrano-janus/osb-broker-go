@@ -104,7 +104,8 @@ gilt für jeden Dienst, der je Instanz einen eigenen Cluster anlegt.
 `prod` verteilt die Knoten möglichst auf drei Verfügbarkeitszonen
 (`topology.kubernetes.io/zone`), mit `ScheduleAnyway`: ohne Zonen-Labels läuft
 die Instanz trotzdem, nur eben nicht über Zonen verteilt. Ausgenommen ist
-`seaweedfs-s3`, dort ist ein Plan ein Bucket in einem gemeinsamen Speicher.
+`seaweedfs-s3`: dort ist ein Plan ein Bucket in einem gemeinsamen Speicher mit
+einem Knoten. Es gibt deshalb `dev` und `standard-retain`, aber noch kein `prod`.
 Ein Plan-Name darf sich ändern, die Plan-ID nie — deshalb tragen die IDs von
 PostgreSQL und pgvector noch `small` und `large`.
 

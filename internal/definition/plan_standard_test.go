@@ -10,8 +10,8 @@ import (
 
 // Jeder Clusterdienst bietet genau dev (1 Knoten) und prod (3 Knoten). Die
 // Plan-IDs sind festgenagelt: ein Name darf sich aendern, eine ID nie.
-// seaweedfs-s3 fehlt mit Absicht - ein Plan ist dort ein Bucket in einem
-// gemeinsamen Speicher und hat keine eigene Knotenzahl.
+// seaweedfs-s3 steht extra: dort ist ein Plan ein Bucket in einem gemeinsamen
+// SeaweedFS mit einem Knoten. Es darf kein prod geben, solange das so ist.
 func TestPlaene_DevEinKnotenProdDreiKnoten(t *testing.T) {
 	want := map[string]map[string]string{
 		"cnpg-postgresql":    {"dev": "plan-small-0000-0000-000000000001", "prod": "plan-large-0000-0000-000000000002"},
@@ -25,6 +25,14 @@ func TestPlaene_DevEinKnotenProdDreiKnoten(t *testing.T) {
 	for _, sd := range defs {
 		name := sd.Spec.Offering.Name
 		if name == "seaweedfs-s3" {
+			ids := map[string]string{}
+			for _, p := range sd.Spec.Offering.Plans {
+				ids[p.Name] = p.ID
+			}
+			assert.Equal(t, map[string]string{
+				"dev":             "fea11837-01ef-428c-8b39-9397a7ef9f27",
+				"standard-retain": "0d350154-2f3d-4d2e-a0e0-15d8bdd996cf",
+			}, ids)
 			continue
 		}
 		require.Contains(t, want, name, "neuer Dienst: Plaene dev/prod hier eintragen")

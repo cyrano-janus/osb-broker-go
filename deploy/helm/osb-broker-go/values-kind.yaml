@@ -733,21 +733,25 @@ definitions:
             providerDisplayName: "SeaweedFS"
             documentationUrl: "https://github.com/seaweedfs/seaweedfs/wiki/Amazon-S3-API"
             supportUrl: "https://github.com/seaweedfs/seaweedfs-operator/issues"
+          # dev wie bei den anderen Diensten: ein Knoten. standard-retain heisst
+          # bewusst nicht prod - auch dieser Plan liegt im gemeinsamen SeaweedFS mit
+          # EINEM Knoten. prod kommt erst mit einem eigenen SeaweedFS aus drei
+          # Knoten, und zwar als neuer Plan mit neuer ID.
           plans:
             - id: fea11837-01ef-428c-8b39-9397a7ef9f27
-              name: standard
+              name: dev
               metadata:
-                displayName: "Standard"
+                displayName: "Dev"
                 bullets:
                   - "ein Bucket mit eigenem Zugang"
                   - "1Gi Kontingent, bis 10Gi einstellbar"
                   - "Loeschen entfernt Bucket und Daten"
-              description: "One bucket in the shared SeaweedFS, 1Gi quota. Deleting the service removes the data."
+              description: "One bucket in the shared single-node SeaweedFS, 1Gi quota. Deleting the service removes the data."
               params:
                 reclaimPolicy: Delete
                 quota: 1Gi
               # Was der Benutzer setzen darf:
-              #   cf create-service seaweedfs-s3 standard ... -c '{"quota":"5Gi"}'
+              #   cf create-service seaweedfs-s3 dev ... -c '{"quota":"5Gi"}'
               allowedParameters: [quota]
               parameterLimits:
                 quota: {max: 10Gi}
@@ -759,7 +763,7 @@ definitions:
                   - "ein Bucket mit eigenem Zugang"
                   - "1Gi Kontingent, bis 10Gi einstellbar"
                   - "Loeschen laesst Bucket und Daten stehen"
-              description: "One bucket in the shared SeaweedFS, 1Gi quota. Deleting the service keeps the data."
+              description: "One bucket in the shared single-node SeaweedFS, 1Gi quota. Deleting the service keeps the data."
               params:
                 reclaimPolicy: Retain
                 quota: 1Gi

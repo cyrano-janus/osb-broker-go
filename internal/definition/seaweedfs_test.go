@@ -82,7 +82,7 @@ func renderSeaweedWith(t *testing.T, plan string, user map[string]interface{}) m
 
 func TestSeaweedFS_ProvisionLegtIdentitaetBucketUndZugangAn(t *testing.T) {
 	safe := SanitizeInstanceName(seaweedInstance)
-	for _, plan := range []string{"standard", "standard-retain"} {
+	for _, plan := range []string{"dev", "standard-retain"} {
 		t.Run(plan, func(t *testing.T) {
 			docs := renderSeaweed(t, plan)
 			require.Len(t, docs, 3)
@@ -114,7 +114,7 @@ func TestSeaweedFS_ProvisionLegtIdentitaetBucketUndZugangAn(t *testing.T) {
 // Schluesseln, die das Mapping erwartet.
 func TestSeaweedFS_BindLiestDasSecretDesZugangs(t *testing.T) {
 	sd := loadShippedDefinition(t, "seaweedfs-s3")
-	zugang := renderSeaweed(t, "standard")["S3Credentials"]
+	zugang := renderSeaweed(t, "dev")["S3Credentials"]
 
 	name, err := RenderSecretName(sd, seaweedInstance)
 	require.NoError(t, err)
@@ -156,7 +156,7 @@ func TestSeaweedFS_LoeschschutzJePlan(t *testing.T) {
 		retain bool
 		policy string
 	}{
-		"standard":        {false, "Delete"},
+		"dev":             {false, "Delete"},
 		"standard-retain": {true, "Retain"},
 	}
 	for plan, want := range cases {
@@ -173,7 +173,7 @@ func TestSeaweedFS_LoeschschutzJePlan(t *testing.T) {
 // SeaweedFS hat - ohne es koennte eine Instanz die Platte aller fuellen.
 func TestSeaweedFS_KontingentJePlanUndVomBenutzer(t *testing.T) {
 	sd := loadShippedDefinition(t, "seaweedfs-s3")
-	for _, plan := range []string{"standard", "standard-retain"} {
+	for _, plan := range []string{"dev", "standard-retain"} {
 		t.Run(plan, func(t *testing.T) {
 			assert.Equal(t, "1Gi", renderSeaweed(t, plan)["Bucket"].Spec.Quota.Size)
 			assert.Equal(t, "5Gi",

@@ -189,7 +189,7 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
      (`PutUserPolicy`, `CreatePolicy`, `AttachUserPolicy`, `UpdateUser`,
      `CreateUser`, `ListUsers`); lesen darf sie nur sich selbst (`GetUser`).
      Ein Zusatzschlüssel hat also dieselben Rechte wie der Instanzschlüssel.
-     Er überlebt den Unbind und wurde im Plan `standard` mit dem Löschen der
+     Er überlebt den Unbind und wurde im Plan `dev` mit dem Löschen der
      Instanz ungültig; im Plan `standard-retain` bleibt die Identität stehen
      und mit ihr vermutlich der Schlüssel (nicht gemessen). Die Plattform
      sieht solche Schlüssel nicht (kein Objekt, kein Secret); eine spätere
