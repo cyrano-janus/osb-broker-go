@@ -41,7 +41,7 @@ included.
 | Major of an instance | its owner | parameter `majorVersion` | in-place upgrade, about a minute of downtime |
 | Minor per major | broker operator | change the chart value `postgresImageCatalog.images` | rolling restart of every cluster on that major |
 | Window and default | broker operator | `oneOf` and `params` in the definition, `maintenanceInfo` rises | `upgrade available`, the owner triggers |
-| Operator version | platform operator | `CNPG_VERSION` | restart of every instance pod, measured: under a minute; around three minutes for instances created before CloudNativePG 1.31 with open connections (they have `smartShutdownTimeout` 180 s stored) |
+| Operator version | platform operator | `CNPG_VERSION` | restart of every instance pod, measured: under a minute. Exception: single instances created before CloudNativePG 1.31 with open connections were down for around three minutes; they carry `smartShutdownTimeout` 180 s until the broker next updates them |
 
 The direction is the one from [ADR 0011](adr/0011-broker-operator-boundary.md):
 the broker owns the protocol and passes the owner's wish to the operator as
