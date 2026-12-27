@@ -42,7 +42,7 @@ Definition dabei ist.
 | Major einer Instanz | ihr Besitzer | Parameter `majorVersion` | Upgrade an Ort und Stelle, rund eine Minute Stillstand |
 | Nebenversion je Major | Betreiber des Brokers | Chart-Wert `postgresImageCatalog.images` ändern | rollierender Neustart aller Cluster dieser Major |
 | Fenster und Vorgabe | Betreiber des Brokers | `oneOf` und `params` in der Definition, `maintenanceInfo` steigt | `upgrade available`, der Besitzer löst aus |
-| Operator-Version | Betreiber der Plattform | `CNPG_VERSION` | Neustart jedes Instanz-Pods, gemessen: unter einer Minute |
+| Operator-Version | Betreiber der Plattform | `CNPG_VERSION` | Neustart jedes Instanz-Pods, gemessen: unter einer Minute; bei Instanzen aus der Zeit vor CloudNativePG 1.31 mit offenen Verbindungen rund drei Minuten (`smartShutdownTimeout` 180 s ist in ihnen gespeichert) |
 
 Die Richtung ist die aus [ADR 0011](adr/0011-broker-operator-boundary.md):
 der Broker besitzt das Protokoll und reicht den Wunsch des Besitzers als
