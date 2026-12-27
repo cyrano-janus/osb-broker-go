@@ -230,21 +230,22 @@ Vertrauensanker. Einordnung in [target-platforms.md](target-platforms.md).
      Bind scheitert an `status.bucketName` (nicht gemessen).
    - **Plan `standard-retain`:** nach `cf delete-service` bleiben Zugang und
      Secret stehen, der Schlüssel gilt also weiter — wie bei CNPG und RabbitMQ.
-   - **Das Kontingent griff nachträglich, nicht je Schreibzugriff** (je
-     ein Bucket unter SeaweedFS 4.56 und 4.59, je einmal gemessen). Unter
-     4.56: Ein Bucket mit 20Mi nahm noch 36 MB an; beim
-     nächsten Lauf kurz darauf wies er jeden Schreibzugriff mit
-     `403 AccessDenied` ab, Lesen, Auflisten und Löschen gingen weiter. Nach
-     `cf update-service -c '{"quota":"100Mi"}'` war er wieder beschreibbar.
-     Die App sieht nur `AccessDenied`, keinen Hinweis auf das Kontingent. Die
-     Belegung steht verzögert im Status des Bucket-Objekts
-     (`status.usage`), das nur die Plattform sieht.
-     Unter 4.59 nahm ein Bucket mit 20Mi 38 MB an und wies nach 47 Sekunden
-     jeden Schreibzugriff ab, auch das Überschreiben. Wieder beschreibbar war
-     er rund 50 Sekunden nach dem Erhöhen des Kontingents und ebenso nach dem
-     Löschen von Objekten. Ein unter die Belegung verkleinertes Kontingent
-     sperrte nach rund einer Minute. Bis zur Sperre begrenzt nichts die
-     Schreibmenge.
+   - **Das Kontingent griff nachträglich, nicht je Schreibzugriff** (je ein
+     Bucket unter SeaweedFS 4.56 und 4.59, je einmal gemessen). Unter 4.56
+     nahm ein Bucket mit 20Mi noch 36 MB an; beim nächsten Lauf kurz darauf
+     wies er jeden Schreibzugriff mit `403 AccessDenied` ab, Lesen, Auflisten
+     und Löschen gingen weiter. Nach `cf update-service -c
+     '{"quota":"100Mi"}'` war er wieder beschreibbar. Die App sieht nur
+     `AccessDenied`, keinen Hinweis auf das Kontingent. Die Belegung steht
+     verzögert im Status des Bucket-Objekts (`status.usage`), das nur die
+     Plattform sieht.
+     Unter 4.59 nahm ein Bucket mit 20Mi 38 MB an und wies rund 47 Sekunden
+     nach Schreibbeginn jeden Schreibzugriff ab, auch das Überschreiben.
+     Wieder beschreibbar war er rund 50 Sekunden nach dem Erhöhen des
+     Kontingents und ebenso nach dem Löschen von 33 der 38 Objekte. Ein unter
+     die Belegung verkleinertes Kontingent sperrte nach rund einer Minute. Wer
+     bis zur Sperre schneller schreibt, überschreitet das Kontingent
+     vermutlich entsprechend weiter (nicht gemessen).
    - **Kapazität:** Nichts begrenzt die Summe der Kontingente im gemeinsamen
      SeaweedFS; die Plattform muss dessen Platte danach bemessen.
    - **Update und Finalizer:** Der Broker schreibt bei einem Update das ganze
