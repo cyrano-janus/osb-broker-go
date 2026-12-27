@@ -225,13 +225,18 @@ trust anchor. Classification in [target-platforms.md](target-platforms.md).
    - **Plan `standard-retain`:** after `cf delete-service` the access key and
      its secret stay, so the key remains valid — as with CNPG and RabbitMQ.
    - **The quota applied after the fact, not per write** (one bucket,
-     measured once). A bucket with 20Mi still took 36 MB; on the next run
-     shortly afterwards it refused every write with `403 AccessDenied`, while
+     measured once each under SeaweedFS 4.56 and 4.59). Under 4.56, a bucket
+     with 20Mi still took 36 MB; on the next run shortly afterwards it refused every write with `403 AccessDenied`, while
      reading, listing and deleting kept working. After `cf update-service -c
      '{"quota":"100Mi"}'` it was writable again. The app only sees
      `AccessDenied`, no hint at the quota. The usage appears with a delay in
      the status of the bucket object (`status.usage`), which only the
-     platform sees. A quota shrunk below usage was not checked separately.
+     platform sees.
+     Under 4.59 a bucket with 20Mi took 38 MB and refused every write after
+     47 seconds, overwrites included. It was writable again about 50 seconds
+     after raising the quota, and likewise after deleting objects. A quota
+     shrunk below usage blocked writes after about a minute. Until the block
+     sets in, nothing limits how much is written.
    - **Capacity:** Nothing limits the sum of the quotas in the shared
      SeaweedFS; the platform has to size its disk accordingly.
    - **Update and finalizers:** On an update the broker rewrites the whole
