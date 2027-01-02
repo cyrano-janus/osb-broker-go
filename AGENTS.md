@@ -25,7 +25,7 @@
   - Kein Push und kein PR ohne Rückfrage
 
 ## Tech Stack / Methodik
-- Go 1.26, Gin, controller-runtime (fake client in Tests), gjson, testify
+- Go 1.27, Gin, controller-runtime (fake client in Tests), gjson, testify
 - Helm-Chart unter `deploy/helm/osb-broker-go`; Entwicklungsplattform im Nachbar-Repo `cfk8s-platform` (Cloud Foundry auf kind)
 
 ## Aktueller Fokus (Next Steps)

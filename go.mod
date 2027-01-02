@@ -20,7 +20,7 @@ module github.com/cyrano-janus/osb-broker-go
 // Die Hebungen ab der zweiten ist der Grund, warum hier eine Patch-Version steht und
 // nicht `go 1.26`: Letzteres liesse GOTOOLCHAIN=auto bei einer 1.26.9
 // stehenbleiben, und die traegt den Fund.
-go 1.26.12
+go 1.27.5
 
 require (
 	github.com/gin-gonic/gin v1.9.1
