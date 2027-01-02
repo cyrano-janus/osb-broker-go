@@ -1,6 +1,6 @@
 # OSB Broker — generischer Service Broker für Kubernetes-Operatoren
 
-[![Go](https://img.shields.io/badge/go-1.26-blue.svg)](https://golang.org)
+[![Go](https://img.shields.io/badge/go-1.27-blue.svg)](https://golang.org)
 [![OSB API](https://img.shields.io/badge/OSB%20API-2.17-green.svg)](https://github.com/openservicebrokerapi/servicebroker/blob/v2.17/spec.md)
 [![Lizenz](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
